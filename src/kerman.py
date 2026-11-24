@@ -55,9 +55,13 @@ FPS = 30
 LIT = dict(
     wells=(70, 1300),          # Motagh et al. 2017 (Eng. Geol. 218), citing Jaghdani & Bruemmer 2011: "from approximately 70 in
                                # the 1960s to more than 1300 in the 2000s"
-    drawdown_cm=70,            # Mirnezami et al. 2020 (Env. Dev. Sustain. 22), citing IWRMC 2006: "more than 70 cm per year"
-    qanat_ce=600,              # Qanat of Gowhar-riz, Jupar: "dates from c 600 CE" (ICOMOS 2016, The Persian Qanat, 1506-009)
-    ohadi_h=(800, 900),        # Ohadi's chill requirement, hours at 0-7.2 C: 900 in Asadi Oskouei et al. 2023 (Nivar 47), Table 2;
+    drawdown_m=(17, 27),       # Motagh et al. 2017 (Eng. Geol. 218, accepted manuscript, read by the audit of 24 Nov 2026): the water
+                               # table fell "approximately 17 m over the past 3 decades ... from 1417 m a.s.l. in 1983 to 1400 m
+                               # a.s.l. in 2010" (27 years). Replaces Mirnezami 2020's ">70 cm a year", which the audit could not reach
+    # the age of the Gowhar-riz qanat is contested (ICOMOS 2016 "c 600 CE"; the site's director: about 600 years; Mehr: 750):
+    # no age is shown, only that it is part of the World Heritage site "The Persian Qanat" (UNESCO 2016, 1506)
+    ohadi_h=900,               # Ohadi's chill requirement, hours at 0-7.2 C: 900 in Asadi Oskouei et al. 2023 (Nivar 47), Table 2
+                               # (its 800 h is Ahmad-Aghaei's; Javanshah 2010's 800 for Ohadi could not be found: not used);
                                # 800 in Javanshah et al. 2010 (Pistachio Research Institute report)
     pipe_cm=(3, 4), pipe_mm=1200,    # Mehr News 6995870, 10 Aban 1405: the Kerman water company's head, as reported
 )
@@ -149,6 +153,10 @@ def sink(meta, R) -> dict:
              area_ge10_B=float((cell * (B >= 10)).sum()), area_ge5_B=float((cell * (B >= 5)).sum()), area_ge1_B=float((cell * (B >= 1)).sum()),
              r_AB=float(np.corrcoef(A[np.isfinite(A) & np.isfinite(B) & (B >= 2)], B[np.isfinite(A) & np.isfinite(B) & (B >= 2)])[0, 1]))
     n["drop_m"] = n["block_B"] * years_b / 100
+    lonB = T.c + T.a * (np.arange(B.shape[1]) + 0.5)
+    inplain = ((lat >= meta["south"]) & (lat <= meta["north"]))[:, None] & ((lonB >= meta["west"]) & (lonB <= meta["east"]))[None, :]
+    n["area_ge10_plain"] = float((cell * ((B >= 10) & inplain)).sum())    # the Rafsanjan plain of the film's frame only (the tile
+                                                                           # also holds Zarand and Kerman: the audit of 24 Nov 2026)
     # the glow on the stage grid (B, bilinear)
     lon, la = lonlat(meta)
     from scipy import ndimage
@@ -305,8 +313,6 @@ def words(n: dict) -> dict:
     assert 1.5 <= warm <= 1.9, warm
     c = n["chill"]
     assert -12 < c["ch"]["change_pct"] < -8 and -14 < c["cp"]["change_pct"] < -8 and c["ch"]["mk_p"] < 0.01 and c["cp"]["mk_p"] < 0.01, c   # «حدودِ ۱۰٪ کمتر»
-    age = 100 * round((2026 - LIT["qanat_ce"]) / 100)
-    assert age == 1400
     w1, w2 = LIT["wells"]
     return dict(
         scenes=dict(
@@ -314,12 +320,12 @@ def words(n: dict) -> dict:
                   "در %s سال: بیش از %s متر؛ بلندتر از یک آدم" % (fa(yrs), fa(int(drop)))),
             qanat=("دشتِ رفسنجان امروز: // {قنات‌ها خشک شده‌اند}", ""),
             wells=("چاه‌ها در ۴۰ سال: // {از %s به بیش از %s}" % (fa(w1), thou(w2)),
-                   "باغِ سبز از فضا: حدودِ %s برابر // آبِ زیرِ زمین: سالی بیش از %s سانتی‌متر پایین‌تر" % (dec(ratio), fa(LIT["drawdown_cm"]))),
+                   "باغِ سبز از فضا: حدودِ %s برابر // آبِ زیرِ زمین: حدودِ %s متر پایین‌تر در %s سال" % (dec(ratio), fa(LIT["drawdown_m"][0]), fa(LIT["drawdown_m"][1]))),
             warm=("هوای رفسنجان: // {حدودِ %s درجه گرم‌تر}" % dec(warm),
-                  "پسته‌ی اوحدی %s تا %s ساعت سرمای زمستان می‌خواهد // ساعت‌های سردِ زمستانِ رفسنجان: حدودِ ۱۰٪ کمتر" % (fa(LIT["ohadi_h"][0]), fa(LIT["ohadi_h"][1]))),
+                  "پسته‌ی اوحدی حدودِ %s ساعت سرمای زمستان می‌خواهد // ساعت‌های سردِ زمستانِ رفسنجان: حدودِ ۱۰٪ کمتر" % fa(LIT["ohadi_h"])),
             city=("شهرِ کرمان هم: // {زمین نشست، لوله‌ی آب شکست}",
                   "آبان ۱۴۰۵، آبفای استان: نشستِ %s تا %s سانتی‌متری // شما ترکِ زمین دیده‌اید؟" % (fa(LIT["pipe_cm"][0]), fa(LIT["pipe_cm"][1])))),
-        qanat_before=("قرن‌ها قنات // {آبِ کرمان را می‌آورد}", "قناتِ گوهرریزِ جوپار: حدودِ %s سال (یونسکو)" % thou(age)),
+        qanat_before=("قرن‌ها قنات // {آبِ کرمان را می‌آورد}", "قناتِ گوهرریزِ جوپار، میراثِ جهانیِ یونسکو"),
         # province: the place's name, large over the province at frame 0 (the owner, 24 Nov 2026)
         sink=dict(bahreman="بهرمان", rafsanjan="رفسنجان", province="کرمان", then="زمین در ۱۳۹۳", now="۱۴۰۱", tag="%s متر" % dec(drop),
                   legend="فرونشست، سانتی‌متر در سال", person="۱٫۷۵ متر"),
@@ -327,7 +333,7 @@ def words(n: dict) -> dict:
         warm=dict(first="۱۳۳۰", last="۱۴۰۴", unit="دمای میانگینِ سال، درجه", gap="+%s" % dec(warm)),
         sources=dict(sink="Sentinel-1 (Payne 2025; Haghshenas Haghighi 2024) · Landsat · EOX",
                      qanat="ICOMOS/UNESCO 2016 · Mirnezami 2020",
-                     wells="Motagh 2017 · Mirnezami 2020 · Landsat 5, 8, 9 (USGS)",
+                     wells="Motagh 2017 · Landsat 5, 8, 9 (USGS)",
                      warm="CRU TS 4.10 · ERA5-Land · Asadi Oskouei 2023 (Nivar)",
                      city="Mehr News, 1 Nov 2026"),
     )
