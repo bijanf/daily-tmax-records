@@ -1,0 +1,97 @@
+"""The renewables reel in daylight 3D (energy_fa, version 3): the owner, 24 Nov 2026, "The energy is also not a 3D version
+it is too flat", after naming the Alborz ice reel (real 3D topography, motion) as the standard. The words and every
+number come from the film of version 2 (outputs/onebit/energy/film.json, written and asserted by src/energy.py); this
+module only builds the terrains they are shown on.
+
+    iran      GMT @earth_relief_02m over 32-70 E, 18-42 N (data/airme/terrain: dem_02m.nc, s2.jpg), every 2nd point
+    sun       the Global Solar Atlas GHI over Iran draped in gold (1,700-2,300 kWh/m2 a year), Iran only
+    wind      the Global Wind Atlas 4 mean wind at 100 m draped in teal from 6 m/s (Iran only)
+    manjil    the Sefidrud gap through the Alborz: GMT @earth_relief_15s (SRTM15+, about 450 m), EOX at about 80 m,
+              the wind at 100 m draped
+    sabalan   the volcano above Meshkinshahr: @earth_relief_15s and EOX, no drape
+
+    python -I src/energy3d.py      # outputs/onebit/energy3d: the terrains and film.json for src/energy3d_page
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import terrain3d as T  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "outputs" / "onebit" / "energy3d"
+V2 = ROOT / "outputs" / "onebit" / "energy" / "film.json"
+DATA = ROOT / "data" / "energy"
+REG = ROOT / "data" / "airme" / "terrain"
+GSA = DATA / "gsa" / "Iran_GISdata_LTAy_YearlyMonthlyTotals_GlobalSolarAtlas-v2_GEOTIFF"
+IRAN_BOX = (32.0, 18.0, 70.0, 42.0)
+LOCAL = dict(manjil=(48.9, 36.3, 50.5, 37.5), sabalan=(47.2, 37.8, 48.6, 38.75))
+GOLD = [(0.0, (255, 246, 214)), (0.5, (255, 204, 92)), (1.0, (232, 120, 24))]
+TEAL = [(0.0, (214, 244, 246)), (0.5, (70, 196, 214)), (1.0, (8, 104, 136))]
+
+
+def raster(path: Path, box, factor: int = 1):
+    """A GeoTIFF read over box (W, S, E, N), every factor-th pixel (averaged), nan where it has no value."""
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.windows import from_bounds
+    with rasterio.open(path) as r:
+        win = from_bounds(*box, r.transform).round_offsets().round_lengths()
+        x = r.read(1, window=win, out_shape=(int(win.height // factor), int(win.width // factor)), resampling=Resampling.average,
+                   boundless=True, fill_value=np.nan).astype(np.float64)
+        t = r.window_transform(win)
+    x[~np.isfinite(x) | (x <= 0) | (x > 1e6)] = np.nan
+    ny, nx = x.shape
+    lat = t.f + t.e * factor * (np.arange(ny) + 0.5)
+    lon = t.c + t.a * factor * (np.arange(nx) + 0.5)
+    return x, lat, lon
+
+
+def terrain(name: str, dem: Path, pic: Path, box, step: int) -> dict:
+    d = BUILD / name
+    d.mkdir(parents=True, exist_ok=True)
+    h, lat, lon = T.relief(dem)
+    out = dict(box=list(box), heights=T.heights(h, lat, lon, d / "heights.bin", step), ground=T.ground(h, lat, lon, pic, box, d / "ground.jpg"))
+    out["heights"]["file"] = f"{name}/heights.bin"
+    out["ground"]["file"] = f"{name}/ground.jpg"
+    return out
+
+
+def film() -> dict:
+    BUILD.mkdir(parents=True, exist_ok=True)
+    v2 = json.loads(V2.read_text(encoding="utf-8"))
+    ter = dict(iran=terrain("iran", REG / "dem_02m.nc", REG / "s2.jpg", IRAN_BOX, 2),
+               manjil=terrain("manjil", DATA / "terrain" / "dem_manjil.nc", DATA / "terrain" / "s2_manjil.jpg", LOCAL["manjil"], 1),
+               sabalan=terrain("sabalan", DATA / "terrain" / "dem_sabalan.nc", DATA / "terrain" / "s2_sabalan.jpg", LOCAL["sabalan"], 1))
+    ghi, la, lo = raster(GSA / "GHI.tif", IRAN_BOX, 8)
+    wnd, wla, wlo = raster(DATA / "gwa" / "IRN_wind-speed_100m.tif", IRAN_BOX, 16)
+    mwd, mla, mlo = raster(DATA / "gwa" / "IRN_wind-speed_100m.tif", LOCAL["manjil"], 1)
+    dr = dict(sun=T.drape(ghi, la, lo, IRAN_BOX, BUILD / "iran" / "sun.png", 20, GOLD, 1700, 2300, alpha=(0.12, 0.40, 1.3)),
+              wind=T.drape(wnd, wla, wlo, IRAN_BOX, BUILD / "iran" / "wind.png", 20, TEAL, 6.0, 10.5, alpha=(0.0, 0.85, 1.2), start=6.0),
+              manjil=T.drape(mwd, mla, mlo, LOCAL["manjil"], BUILD / "manjil" / "wind.png", 300, TEAL, 6.0, 11.0, alpha=(0.0, 0.75, 1.2), start=6.5, blur=2.0))
+    for k, sub in (("sun", "iran"), ("wind", "iran"), ("manjil", "manjil")):
+        dr[k]["file"] = f"{sub}/{Path(dr[k]['file']).name}"
+    out = dict(size=[1080, 1920], fps=30, terrains=ter, drapes=dr, words=v2["words"], numbers={k: v2["numbers"][k] for k in ("square", "hour_share", "ghi")},
+               places=v2["places"] | dict(meshkinshahr=(38.40, 47.68), sabalan=(38.27, 47.82)), squares=v2["squares"], pv=v2["pv"],
+               ramps=dict(gold=[[p, list(c)] for p, c in GOLD], teal=[[p, list(c)] for p, c in TEAL]))
+    (BUILD / "film.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def main() -> None:
+    f = film()
+    for k, t in f["terrains"].items():
+        H = t["heights"]
+        print(f"{k:8s} heights {H['nx']} x {H['ny']}, highest {H['max_m']:.0f} m; ground {t['ground']['w']} x {t['ground']['h']}")
+    print("drapes:", ", ".join(f"{k} {d['w']}x{d['h']}" for k, d in f["drapes"].items()))
+
+
+if __name__ == "__main__":
+    main()

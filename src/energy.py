@@ -63,8 +63,9 @@ LIT = dict(
                                        # plant ... connected to the country's electricity grid", "the first geothermal power plant to
                                        # be operational in Iran" (its headline says 5 MW, hence «حدودِ ۵»)
     turkey_mw=1797,                    # ThinkGeoEnergy, 12 Jan 2026, top 10 at year-end 2025 (read at the source): "Türkiye - 1,797 MW"
-    mw_km2=(50.0, 86.5),               # PV on land: 86.5 MWac/km2 = 0.35 MWac/acre, the median fixed-tilt US plant of 2019
-                                       # (Bolinger & Bolinger 2022, LBNL/IEEE JPV); 50 a cautious whole-site figure
+    mw_km2=(50.0, 86.5),               # PV on land: 86.5 MWdc/km2 = "0.35 MWDC/acre ... for fixed-tilt" (the arrays' own area),
+                                       # Bolinger & Bolinger 2022 (LBNL, IEEE JPV); DC as GSA's PVOUT is per kWp. 50: our own
+                                       # cautious whole-site figure (not LBNL's; its lowest median, tracking, is 59.3)
 )
 PLACES = dict(manjil=(36.74, 49.40), khaf=(34.57, 60.14), zabol=(31.03, 61.49), kerman=(30.28, 57.08), tehran=(35.69, 51.39))
 SQUARE_AT = dict(iran=(33.35, 55.25), mideast=(33.05, 57.55))   # where the squares are drawn: open desert, for size only
