@@ -6,7 +6,9 @@ telling Iran after oil but the potential of Iran on renewables". Built on the re
 Six scenes:
 
     sun      all of Iran from space (EOX Sentinel-2 cloudless 2016) glowing with the sunshine it gets in a year (Global
-             Solar Atlas 2.0, GHI): the sunlight of about one hour on Iran is almost a year of its electricity
+             Solar Atlas 2.0, GHI): the raw energy of the sunlight of an average hour on Iran is almost a year of its
+             electricity; panels on less than 0.3 % of its land would give that year (version 2, after the owner's
+             question of 24 Nov 2026: "we could not install panels over all the land area")
     heat     the kaluts of the Lut: heat costs a panel about a tenth of its output (PVGIS 5.3), and a panel in Kerman
              yields as much as one in Riyadh and 1.6 times one in Berlin
     wind     the same Iran with its winds at 100 m (Global Wind Atlas 4): the mountains speed the wind up (the Manjil
@@ -219,9 +221,10 @@ def numbers(S: dict) -> dict:
     hi_d, lo_d = LIT["mw_km2"][1], LIT["mw_km2"][0]
     per_km2 = lambda d: pvout * d * 1e3 / 1e9                  # noqa: E731  (TWh a year from a km2 of panels)
     sq = dict((k, [E[k] / per_km2(hi_d), E[k] / per_km2(lo_d)]) for k in ("demand", "me_demand"))
-    return dict(ember=E, area_iran=A_ir, area_tehran=A_teh, ghi=ghi, pvout=pvout, sun_twh=sun_twh, hour_twh=hour,
+    plant = [pvout * d * 1e3 / (ghi * 1e6) for d in (lo_d, hi_d)]   # electricity / sunlight on a plant's whole land (rows, gaps)
+    return dict(ember=E, area_iran=A_ir, area_tehran=A_teh, ghi=ghi, pvout=pvout, sun_twh=sun_twh, hour_twh=hour, plant_share=plant,
                 hour_share=hour / E["gen"], ratio_year=sun_twh / E["gen"], pv=pvgis(),
-                square=dict(iran_km2=sq["demand"], iran_side=[math.sqrt(a) for a in sq["demand"]],
+                square=dict(iran_km2=sq["demand"], iran_side=[math.sqrt(a) for a in sq["demand"]], iran_share=[100 * a / A_ir for a in sq["demand"]],
                             me_km2=sq["me_demand"], me_side=[math.sqrt(a) for a in sq["me_demand"]],
                             me_share=[100 * a / A_ir for a in sq["me_demand"]], gw_iran=E["demand"] / pvout * 1e3))
 
@@ -255,6 +258,7 @@ def words(n: dict) -> dict:
     assert 0.85 < n["hour_share"] < 1.0, n["hour_share"]                  # «آفتابِ یک ساعت ... تقریباً برقِ یک سال»
     ghi = 100 * round(n["ghi"] / 100)
     assert ghi == 2000, n["ghi"]                                          # the caption's «سالی حدودِ ۲۰۰۰ کیلووات‌ساعت»
+    assert max(sq["iran_share"]) < 0.3, sq["iran_share"]                 # «پنل روی کمتر از ۰٫۳٪ خاکِ ایران» at both densities
     heat = [-pv[k]["heat"] for k in ("kerman", "zahedan", "yazd", "tehran")]
     assert all(8.5 < h < 10.5 for h in heat), heat                        # «فقط حدودِ ۱۰٪» on the plateau
     assert 12 < -pv["ahvaz"]["heat"] < 14                                 # (the hot lowland loses more; in the comment)
@@ -269,7 +273,7 @@ def words(n: dict) -> dict:
     return dict(
         scenes=dict(
             sun=("آفتابِ یک ساعت روی ایران // {تقریباً برقِ یک سالِ کشور}",
-                 "یک ساعتِ میانگین، شب و روز با هم"),
+                 "انرژیِ خام، میانگینِ شب و روز // پنل روی کمتر از ۰٫۳٪ خاکِ ایران، برقِ یک سال را می‌دهد"),
             heat=("گرما پنل را ضعیف می‌کند؟ // {فقط حدودِ ۱۰٪}",
                   "پنلِ کرمان هم‌پای ریاض؛ %s برابرِ برلین // فلاتِ بلند پنل را خنک نگه می‌دارد" % dec(kb)),
             wind=("نشتیفانِ خواف: // {قرن‌ها آسیابِ بادی}",
