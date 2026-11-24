@@ -30,7 +30,7 @@ const fy = s => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 
 // the cameras: [t, lon, lat, distance km, azimuth from north towards the camera, elevation, VE, fov]
 const CAM = {
-  over:  [[0, 57.4, 29.4, 2700, 178, 60, 4, 40], [1.2, 57.0, 29.9, 2100, 182, 62, 4, 40], [2.2, 55.75, 30.72, 300, 186, 66, 4, 40]],
+  over:  [[0, 57.4, 29.4, 2700, 178, 60, 4, 40], [1.2, 57.0, 29.9, 2100, 182, 62, 4, 40], [2.2, 55.75, 30.72, 420, 186, 66, 4, 40]],
   dive:  [[2.2, 55.70, 30.80, 110, 190, 62, 1.5, 42], [3.0, 55.66, 30.84, 62, 196, 38, 1.5, 44], [14, 55.68, 30.83, 56, 214, 33, 1.5, 44]],
   wells: [[0, 55.80, 30.62, 85, 168, 40, 1.5, 44], [14, 55.84, 30.60, 76, 152, 36, 1.5, 44]],
 };
@@ -176,6 +176,8 @@ async function main() {
   const gC = svg("g", { "clip-path": "url(#ckc)" }, ck); svg("path", { d: pathOf(poly) + "Z", fill: "#1a0f08" }, gC);
 
   await document.fonts.ready;
+  // widths are measured once, while shown: a hidden element measures 0 (version 3's first render put chips past the edge)
+  [place, chipB, chipR, cThen, cNow].forEach(e => { e.style.display = "block"; e.w = e.offsetWidth; e.style.display = "none"; });
   [...lt.children].forEach(e => css(e, { left: 300 * (e.v - 2) / 26 - e.offsetWidth / 2 }));
   css(wFirst, { left: xs(1951) - wFirst.offsetWidth / 2, top: CY0 + 26 }); css(wLast, { left: xs(2025) - wLast.offsetWidth / 2, top: CY0 + 26 });
   css(wUnit, { left: CX1 - wUnit.offsetWidth, top: 980 }); css(gapT, { left: xs(2025) - gapT.offsetWidth - 46, top: (ys(A.first) + ys(A.last)) / 2 - 37 });
@@ -198,11 +200,11 @@ async function main() {
     let words = [S.title, S.small, key], low = false, smallAt = S.small_at, lt0 = dt;
     if (key === "sink") {
       if (dt < 2.2) {                                    // over Kerman province, «کرمان» large, diving
-        const v = keyed(CAM.over, dt), T = TER.iran, ve = look(T, v); T.mat.uniforms.uSink.value = 0; T.mat.uniforms.uDrape.value = 1; T.mat.uniforms.uWipe.value = -1;
+        const v = keyed(CAM.over, dt), T = TER.iran, ve = look(T, v); T.mat.uniforms.uSink.value = 0; T.mat.uniforms.uDrape.value = 1 - easeInOut(seg(dt, 1.3, 1.9)); T.mat.uniforms.uWipe.value = -1;
         ring.visible = false;
         ren.domElement.style.display = "block"; ren.render(T.scene, cam);
         const p = screenOf(T, F.zoom.label[1], F.zoom.label[0], ve, 0);
-        css(place, { display: "block", left: clamp(p.x, 300, 780) - place.offsetWidth / 2, top: p.y - 130, opacity: 1 - seg(dt, 1.2, 2.0) });
+        css(place, { display: "block", left: clamp(p.x, 300, 780) - place.w / 2, top: p.y - 130, opacity: 1 - seg(dt, 1.2, 2.0) });
       } else {                                           // the plain: the radar's glow, then the ground falling year by year
         const v = keyed(CAM.dive, dt), T = TER.plain, ve = look(T, v);
         const pp = easeInOut(seg(dt, q.pole[0], q.pole[1])), yrs = pp * SINK.years_B, sinkKm = yrs / 100 * F.sink_x / 1000;
@@ -212,7 +214,7 @@ async function main() {
         const pb = screenOf(T, F.places.fastest[1], F.places.fastest[0], ve, sinkKm), pr = screenOf(T, F.places.rafsanjan[1], F.places.rafsanjan[0], ve, sinkKm);
         const aB = easeOut(seg(dt, q.chips[0], q.chips[0] + 0.4)), aR = easeOut(seg(dt, q.chips[1], q.chips[1] + 0.4));
         if (pb.on) { css(dotB, { display: "block", left: pb.x - 9, top: pb.y - 9, opacity: aB }); css(chipB, { display: "block", left: pb.x + 20, top: pb.y - 60, opacity: aB }); }
-        if (pr.on) { css(dotR, { display: "block", left: pr.x - 8, top: pr.y - 8, opacity: aR }); css(chipR, { display: "block", left: pr.x - chipR.offsetWidth - 20, top: pr.y - 26, opacity: aR }); }
+        if (pr.on) { css(dotR, { display: "block", left: pr.x - 8, top: pr.y - 8, opacity: aR }); css(chipR, { display: "block", left: pr.x - chipR.w - 20, top: pr.y - 26, opacity: aR }); }
         css(leg, { display: "block", right: 60, top: 1300, opacity: easeOut(seg(dt, q.legend, q.legend + 0.4)) });
         css(xnote, { display: "block", right: 60, top: 1450, opacity: easeOut(seg(dt, q.pole[0] - 0.4, q.pole[0])) });
         const pa = easeOut(seg(dt, q.pole[0] - 0.4, q.pole[0])), gy = G0 + drop * pp;
@@ -238,10 +240,10 @@ async function main() {
       T.mat.uniforms.uSink.value = 0; T.mat.uniforms.uDrape.value = 0; T.mat.uniforms.uWipe.value = p <= 0 ? 1.0001 : 1 - p;   // 1987 to the left of the line
       ren.domElement.style.display = "block"; ren.render(T.scene, cam);
       const lonW = F.stage.west + (1 - p) * (F.stage.east - F.stage.west), sw = screenOf(T, lonW, 30.95, ve, 0);
-      css(cThen, { display: p < 0.97 ? "block" : "none", left: clamp(sw.x - cThen.offsetWidth - 30, 40, 1000 - cThen.offsetWidth), top: 890 });
-      css(cNow, { display: p > 0.02 && sw.x + 30 + cNow.offsetWidth < 1040 ? "block" : (p >= 1 ? "block" : "none"), left: clamp(sw.x + 30, 40, 1040 - cNow.offsetWidth), top: 960 });
+      css(cThen, { display: p < 0.97 && sw.x > cThen.w + 60 ? "block" : "none", left: clamp(sw.x - cThen.w - 30, 40, 1000 - cThen.w), top: 890 });
+      css(cNow, { display: p > 0.02 && sw.x + 30 + cNow.w < 1040 ? "block" : (p >= 1 ? "block" : "none"), left: clamp(sw.x + 30, 40, 1040 - cNow.w), top: 960 });
       const pr = screenOf(T, F.places.rafsanjan[1], F.places.rafsanjan[0], ve, 0);
-      if (pr.on) { css(dotR, { display: "block", left: pr.x - 8, top: pr.y - 8 }); css(chipR, { display: "block", left: pr.x - chipR.offsetWidth - 20, top: pr.y - 26 }); }
+      if (pr.on) { css(dotR, { display: "block", left: pr.x - 8, top: pr.y - 8 }); css(chipR, { display: "block", left: pr.x - chipR.w - 20, top: pr.y - 26 }); }
       src.textContent = S.source + " · SRTM";
     } else if (key === "warm") {
       PHOTO.nuts.show(easeOut(seg(dt, 0, 0.5)), seg(dt, 0, S.length));
