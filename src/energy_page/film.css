@@ -1,0 +1,71 @@
+/* «ایران، سرزمینِ آفتاب و باد» (energy_fa): one 1080 x 1920 stage, drawn for a time t by film.js (no CSS animation).
+   The documentary night of the Kerman reel, turned to a clear desert night before dawn: a deep blue sky, gold light.
+   Gold = the sun, cyan = the wind, red = heat (of the panel, of the earth). */
+@font-face { font-family: "Vazirmatn"; font-weight: 500; src: url("/fonts/vazirmatn/Vazirmatn-Medium.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; src: url("/fonts/vazirmatn/Vazirmatn-Bold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 800; src: url("/fonts/vazirmatn/Vazirmatn-ExtraBold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 900; src: url("/fonts/vazirmatn/Vazirmatn-Black.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("/fonts/inter/ttf/Inter-Medium.ttf"); }
+@font-face { font-family: "Lalezar"; font-weight: 400; src: url("/fonts/lalezar/Lalezar-Regular.ttf"); }
+
+:root {
+  --page: #060A14; --ink: #F5F1E8; --dim: #B9C2D2; --soft: #ECE6DA;
+  --gold: #F2B544; --goldf: #C98A12; --goldink: #1D1204; --cyan: #5CE1E6; --cyanf: #0F8C9A; --red: #FF5A3C; --redf: #D7362A;
+  --stage: radial-gradient(900px 820px at 50% 46%, rgba(70, 96, 170, 0.22), rgba(70, 96, 170, 0) 70%),
+           linear-gradient(180deg, #050812 0%, #0C1426 52%, #05070F 100%);
+  --glass: rgba(8, 12, 22, 0.82); --chipshadow: 0 0 0 1.5px rgba(220, 232, 255, 0.20), 0 10px 26px rgba(0, 0, 0, 0.55);
+  --left: 96px; --width: 828px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--page); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--ink);
+  font-family: "Vazirmatn", sans-serif; font-weight: 500; direction: rtl; background: var(--stage); }
+.abs { position: absolute; }
+svg { position: absolute; overflow: visible; }
+.scene { position: absolute; inset: 0; }
+
+/* the headline: the heavy display face, its highlight in the colour of what the scene is about */
+.head { position: absolute; left: var(--left); top: 282px; width: var(--width); text-align: right; z-index: 5;
+  --keyc: var(--goldf); --keyglow: rgba(242, 181, 68, 0.5); }
+.head.low { top: 880px; }                       /* over a photograph whose subject stands in the upper half */
+.head.k-cyan { --keyc: var(--cyanf); --keyglow: rgba(92, 225, 230, 0.5); }
+.head.k-red { --keyc: var(--redf); --keyglow: rgba(255, 90, 60, 0.5); }
+.head .line { display: block; font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; font-size: 116px; line-height: 152px;
+  white-space: nowrap; text-shadow: 0 4px 26px rgba(0, 0, 0, 0.85); }
+.head .key { background: var(--keyc); color: #fff; border-radius: 20px; padding: 0 20px 2px; margin: 0 2px;
+  box-shadow: 0 10px 30px var(--keyglow), 0 1px 0 rgba(255, 255, 255, 0.28) inset; text-shadow: none;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.small { display: block; font-weight: 700; font-size: 48px; line-height: 66px; white-space: nowrap; color: var(--soft);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); }
+.head .line + .small { margin-top: 30px; }
+.small + .small { margin-top: 0; }
+.small.ask { color: var(--gold); font-weight: 800; margin-top: 18px !important; }
+.sources { position: absolute; right: calc(1080px - var(--left) - var(--width)); top: 1494px; direction: ltr; z-index: 5;
+  font: 500 30px "Inter", sans-serif; color: var(--dim); opacity: 0.8; white-space: nowrap; letter-spacing: 0.2px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9); }
+
+/* chips on the map, the tags */
+.chip { position: absolute; background: var(--glass); color: var(--ink); border-radius: 14px; padding: 0 16px 3px;
+  font-size: 42px; line-height: 58px; white-space: nowrap; font-weight: 800; box-shadow: var(--chipshadow); }
+.chip.gold { background: var(--gold); color: var(--goldink); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 0 26px rgba(242, 181, 68, 0.55); }
+.chip.cyan { background: var(--cyanf); color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.3), 0 0 26px rgba(92, 225, 230, 0.55); }
+.tag { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; font-size: 62px; line-height: 80px; white-space: nowrap; color: var(--goldink); background: var(--gold);
+  border-radius: 16px; padding: 0 18px 5px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 26px rgba(242, 181, 68, 0.5); }
+.tick { position: absolute; font-size: 34px; line-height: 44px; white-space: nowrap; color: var(--dim); font-weight: 700; }
+.label { position: absolute; font-size: 30px; line-height: 40px; white-space: nowrap; color: var(--ink); font-weight: 800;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
+.bar-name { position: absolute; font-size: 44px; line-height: 60px; white-space: nowrap; font-weight: 800; color: var(--ink);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); }
+.bar-val { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 46px; line-height: 60px; white-space: nowrap; color: var(--ink);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); }
+
+/* a photograph's lines: what it shows, and its credit */
+.what { right: calc(1080px - var(--left) - var(--width)); top: 1412px; font-weight: 700; font-size: 28px; line-height: 38px; white-space: nowrap;
+  color: #fff; opacity: 0.82; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95); }
+.credit { left: var(--left); top: 1452px; direction: ltr; font: 500 24px "Inter", "Vazirmatn", sans-serif; color: #fff; opacity: 0.62;
+  white-space: nowrap; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+.dec { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; letter-spacing: 0.5px; }   /* a decimal inside a line of Vazirmatn */
+.num { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; font-size: 38px; }   /* decimals: Vazirmatn draws «٫» like «/» */
+/* the place's name over the map at the first glance: large, gold, the camera flies through it */
+.place { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; font-size: 260px; line-height: 280px; white-space: nowrap;
+  color: #FFD47E; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.9), 0 0 34px rgba(242, 181, 68, 0.55), 0 2px 4px rgba(0, 0, 0, 0.7); }
