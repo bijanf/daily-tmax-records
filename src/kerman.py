@@ -60,6 +60,9 @@ LIT = dict(
                                # a.s.l. in 2010" (27 years). Replaces Mirnezami 2020's ">70 cm a year", which the audit could not reach
     # the age of the Gowhar-riz qanat is contested (ICOMOS 2016 "c 600 CE"; the site's director: about 600 years; Mehr: 750):
     # no age is shown, only that it is part of the World Heritage site "The Persian Qanat" (UNESCO 2016, 1506)
+    orchard_ha=113000,         # Mirnezami et al. 2018, Water Alternatives 11(3) (read at the source, 24 Nov 2026): pistachio orchards
+                               # "reaching its maximum level of 113,000 hectares in 2004. Since then the area decreased very rapidly"
+                               # (Statistical Centre of Iran data); 2004 = 1382/1383, hence «دهه‌ی ۱۳۸۰»
     ohadi_h=900,               # Ohadi's chill requirement, hours at 0-7.2 C: 900 in Asadi Oskouei et al. 2023 (Nivar 47), Table 2
                                # (its 800 h is Ahmad-Aghaei's; Javanshah 2010's 800 for Ohadi could not be found: not used);
                                # 800 in Javanshah et al. 2010 (Pistachio Research Institute report)
@@ -307,8 +310,8 @@ def words(n: dict) -> dict:
     assert 2.0 < drop < 2.5 and drop > PERSON_M, drop        # «بیش از ۲ متر؛ بلندتر از یک آدم»
     yrs = round(s["years_B"])
     assert yrs == 8
-    ratio = round(g["ratio"], 1)
-    assert ratio == 1.4 and g["ratio_lo"] > 1.2, g
+    # the Landsat green ratio (x1.41 at NDVI 0.20) is not shown: it turns into a shrink at a cut-off of 0.30 (the audit of
+    # 24 Nov 2026), while the census shows a boom and bust (LIT orchard_ha); the wipe stays as a picture only
     warm = round(w["warming"], 1)
     assert 1.5 <= warm <= 1.9, warm
     c = n["chill"]
@@ -318,9 +321,10 @@ def words(n: dict) -> dict:
         scenes=dict(
             sink=("زمینِ رفسنجان // {سالی تا %s سانتی‌متر پایین می‌رود}" % fa(rate),
                   "در %s سال: بیش از %s متر؛ بلندتر از یک آدم" % (fa(yrs), fa(int(drop)))),
-            qanat=("دشتِ رفسنجان امروز: // {قنات‌ها خشک شده‌اند}", ""),
+            qanat=("دشتِ رفسنجان امروز: // {بیشترِ قنات‌ها خشک شده‌اند}", ""),
             wells=("چاه‌ها در ۴۰ سال: // {از %s به بیش از %s}" % (fa(w1), thou(w2)),
-                   "باغِ سبز از فضا: حدودِ %s برابر // آبِ زیرِ زمین: حدودِ %s متر پایین‌تر در %s سال" % (dec(ratio), fa(LIT["drawdown_m"][0]), fa(LIT["drawdown_m"][1]))),
+                   "باغ‌های پسته: اوج در دهه‌ی ۱۳۸۰، %s هزار هکتار؛ بعد کمتر // آبِ زیرِ زمین: حدودِ %s متر پایین‌تر در %s سال"
+                   % (fa(LIT["orchard_ha"] // 1000), fa(LIT["drawdown_m"][0]), fa(LIT["drawdown_m"][1]))),
             warm=("هوای رفسنجان: // {حدودِ %s درجه گرم‌تر}" % dec(warm),
                   "پسته‌ی اوحدی حدودِ %s ساعت سرمای زمستان می‌خواهد // ساعت‌های سردِ زمستانِ رفسنجان: حدودِ ۱۰٪ کمتر" % fa(LIT["ohadi_h"])),
             city=("شهرِ کرمان هم: // {زمین نشست، لوله‌ی آب شکست}",
@@ -332,8 +336,8 @@ def words(n: dict) -> dict:
         wells=dict(then="۱۳۶۶", now="۱۴۰۴", rafsanjan="رفسنجان"),
         warm=dict(first="۱۳۳۰", last="۱۴۰۴", unit="دمای میانگینِ سال، درجه", gap="+%s" % dec(warm)),
         sources=dict(sink="Sentinel-1 (Payne 2025; Haghshenas Haghighi 2024) · Landsat · EOX",
-                     qanat="ICOMOS/UNESCO 2016 · Mirnezami 2020",
-                     wells="Motagh 2017 · Landsat 5, 8, 9 (USGS)",
+                     qanat="UNESCO 2016 · Mirnezami 2018",
+                     wells="Motagh 2017 · Mirnezami 2018 · Landsat (USGS)",
                      warm="CRU TS 4.10 · ERA5-Land · Asadi Oskouei 2023 (Nivar)",
                      city="Mehr News, 1 Nov 2026"),
     )
