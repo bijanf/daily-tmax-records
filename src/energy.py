@@ -286,7 +286,8 @@ def words(n: dict) -> dict:
                      % (fa(LIT["geo_year"]), fa(round(LIT["geo_mw"])), thou(LIT["turkey_mw"]))),
             today=("آفتاب و باد هست؛ // {باید ساخت}",
                    "۲۰۲۵: خورشید و باد کمتر از ۱٪ برقِ ایران // «ایران فقط نفت دارد»؟ جوابش همین ویدیوست")),
-        wind_before=("کوه‌ها باد را // {تند می‌کنند}", "منجیل: درّه‌ی سفیدرود // خواف و زابل: بادِ ۱۲۰ روزه"),
+        wind_before=("کوه‌ها باد را // {در درّه‌ها تند می‌کنند}", "منجیل: درّه‌ی سفیدرود // خواف و زابل: بادِ ۱۲۰ روزه"),   # the owner,
+                     # 24 Nov 2026: "Do topographies make winds heavier?": only where they squeeze it (gaps, corridors)
         sun=dict(place="ایران", legend="تابشِ خورشید، کیلووات‌ساعت بر مترمربع در سال"),
         heat=dict(unit="برقِ سالانه‌ی یک کیلووات پنل، کیلووات‌ساعت", names=PV_NAMES, ratio="%s برابر" % dec(kb)),
         wind=dict(manjil="منجیل", khaf="خواف", zabol="زابل", legend="باد در ارتفاعِ ۱۰۰ متر، متر بر ثانیه"),
@@ -328,7 +329,8 @@ READ, HOLD, GAP = 2.5, 1.5, 0.4
 CUES = dict(
     sun=dict(glow=[0.0, 0.9], legend=2.2, small=4.2),         # the headline stands from frame 0, with the place's name
     heat=dict(bars=[0.5, 2.9], ratio=3.2, small=3.9),          # the bars are looked at before the first line
-    wind=dict(glow=[0.3, 1.5], legend=1.6, chips=[2.0, 2.4, 2.8]),   # turn and swap: from the first headline's words (film())
+    wind=dict(glow=[0.3, 1.5], legend=1.6, chips=[1.2, 4.6, 5.0], manjil=[0.0, 3.6]),   # v3: Manjil's pin in the gap flight
+                                                                  # (0-3.6 s), Khaf and Zabol in the corridor; turn: film()
     square=dict(fly=[0.0, 2.2], iran=[1.4, 2.2], small=4.0),   # the Middle East's square comes with the first small line
     sabalan=dict(small=3.0),
     today=dict(small=2.6),
@@ -369,7 +371,8 @@ def film() -> dict:
         sc = dict(key=k, start=t, title=title, small=small, source=W["sources"][k])
         smalls = [x for x in small.split(" // ") if x] if small else []
         if k == "wind":                                       # the first headline and its lines are read over the map
-            first = max(cues[k]["chips"][-1] + 0.6, 0.4 + need(W["wind_before"][0] + " " + W["wind_before"][1]) + 0.8)
+            first = max(cues[k]["chips"][-1] + 0.6, 0.4 + need(W["wind_before"][0] + " " + W["wind_before"][1]) + 2.6)   # v3: room for
+                                                                                         # the Manjil flight and the streamlines
             cues[k].update(turn=round(first, 2), swap=[round(first - 0.5, 2), round(first + 0.4, 2)], small=round(first + 0.4 + need(title) + GAP, 2))
             sc.update(before=W["wind_before"][0], before_small=W["wind_before"][1], turn=cues[k]["turn"])
         at = schedule(cues[k]["small"], smalls)

@@ -127,9 +127,19 @@ def film() -> dict:
     for k, sub in (("sun", "iran"), ("wind", "iran"), ("manjil", "manjil")):
         dr[k]["file"] = f"{sub}/{Path(dr[k]['file']).name}"
     out = dict(size=[1080, 1920], fps=30, terrains=ter, drapes=dr, words=v2["words"], numbers={k: v2["numbers"][k] for k in ("square", "hour_share", "ghi")},
-               places=v2["places"] | dict(meshkinshahr=(38.40, 47.68), sabalan=(38.27, 47.82)), squares=v2["squares"], pv=v2["pv"],
+               places=v2["places"] | dict(meshkinshahr=(38.398, 47.676), sabalan=(38.269, 47.835)),   # OSM; the summit = the relief's top
+               squares=v2["squares"], pv=v2["pv"],
                ramps=dict(gold=[[p, list(c)] for p, c in GOLD], teal=[[p, list(c)] for p, c in TEAL]))
     out["stream"] = streamlines()
+    # version 2's clock, cues and photographs: the v3 page draws the same timeline in 3D
+    import shutil
+    E2 = V2.parent
+    for k, ph in v2["photos"].items():
+        for f in (ph["file"], ph["file"].replace("photo_", "depth_").replace(".jpg", ".png")):
+            if (E2 / f).exists():
+                shutil.copy2(E2 / f, BUILD / f)
+    out.update(scenes=v2["scenes"], cues=v2["cues"], end=v2["end"], photos=v2["photos"], lat0=v2["lat0"])
+    out["words"]["sources"]["wind"] = "Global Wind Atlas 4 · ERA5-Land, Jun-Sep 1991-2020 · Mohamadi 2021"
     (BUILD / "film.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 

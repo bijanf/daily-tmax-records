@@ -52,8 +52,18 @@ svg { position: absolute; overflow: visible; }
   box-shadow: 0 12px 28px rgba(20, 12, 6, 0.26); }
 .smallcard .s { display: block; font-weight: 700; font-size: 40px; line-height: 58px; white-space: nowrap; color: #3a2c22; }
 .smallcard .dec { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }
-.legend3d { position: absolute; z-index: 4; background: rgba(251, 247, 240, 0.94); border-radius: 18px; padding: 10px 18px 12px;
+.legend3d { position: absolute; z-index: 4; background: rgba(251, 247, 240, 0.94); border-radius: 18px; padding: 10px 44px 12px;
   box-shadow: 0 10px 24px rgba(20, 12, 6, 0.24); }
 .legend3d .t { font-weight: 700; font-size: 28px; line-height: 38px; color: #3a2c22; white-space: nowrap; }
 .legend3d .ticks { position: relative; height: 34px; }
 .legend3d .ticks span { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 28px; line-height: 34px; color: #7a6e62; }
+.pin.gold { background: #C98A12; color: #fff; }
+.note { position: absolute; font-weight: 700; font-size: 28px; line-height: 38px; color: #3a2c22; background: rgba(251, 247, 240, 0.9);
+  border-radius: 10px; padding: 0 12px 2px; white-space: nowrap; z-index: 4; }
+.cardbox { position: absolute; background: rgba(251, 247, 240, 0.95); border-radius: 26px; box-shadow: 0 16px 36px rgba(20, 12, 6, 0.32); z-index: 2; }
+.bname { position: absolute; font-weight: 800; font-size: 40px; line-height: 50px; color: #2E2118; white-space: nowrap; z-index: 3; }
+.bval { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 40px; line-height: 50px; color: #2E2118; white-space: nowrap; z-index: 3; }
+.bunit { position: absolute; font-weight: 700; font-size: 28px; line-height: 38px; color: #5a4e42; white-space: nowrap; z-index: 3; }
+.smallcard .s.ask { color: #A03129; font-weight: 800; }
+.photoline { position: absolute; right: 96px; top: 1440px; font-weight: 700; font-size: 26px; line-height: 36px; color: #fff; white-space: nowrap; z-index: 3;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.9); }

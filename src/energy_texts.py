@@ -61,7 +61,8 @@ def texts() -> dict:
 • مربع: مصرفِ برقِ ۲۰۲۵ ایران {fa(int(round(em["demand"])))} و خاورمیانه (۱۴ کشورِ Ember) {thou(int(round(em["me_demand"])))} تراوات‌ساعت، ۸۶٫۵ مگاوات پنل در هر کیلومترمربع (LBNL ۲۰۲۲) و با احتیاط {fa(50)}: ایران {thou(i1)} تا {thou(i2)} کیلومترمربع (ضلعِ {fa(s1)} تا {fa(s2)}؛ {dec(sq["iran_share"][0], 2)} تا {dec(sq["iran_share"][1], 2)}٪ خاک)، خاورمیانه {thou(m1)} تا {thou(m2)} ({dec(p1)} تا {dec(p2)}٪ خاکِ ایران). جای مربع‌ها فقط برای مقایسه است.
 • زمین‌گرمایی: ThinkGeoEnergy، تابستانِ ۱۴۰۵ (مشکین‌شهر، {dec(E.LIT["geo_mw"])} مگاوات، اولین نیروگاهِ فعالِ ایران)؛ ترکیه {thou(E.LIT["turkey_mw"])} مگاوات در پایانِ ۲۰۲۵.
 • سهمِ ۲۰۲۵: Ember، خورشید و باد {dec(em["ws_share"], 2)}٪. آمارِ رسمیِ ساتبا برای ۱۴۰۵ ظرفیتِ بیشتری می‌گوید.
-• نقشه: Sentinel-2 cloudless 2016 (EOX، CC BY 4.0)؛ مرزها geoBoundaries.
+• جریانِ باد: ERA5-Land (Copernicus C3S)، باد در ۱۰ متری، میانگینِ ژوئن تا سپتامبرِ ۱۹۹۱ تا ۲۰۲۰؛ خط‌ها فقط جهتِ جریان را نشان می‌دهند.
+• نقشه‌های سه‌بعدی: ارتفاع از GMT (SRTM15+ و SRTM)، تصویر Sentinel-2 cloudless 2016 (EOX، CC BY 4.0)؛ ارتفاع‌ها ۲ تا ۶ برابر بزرگ‌نمایی شده‌اند.
 {photo_line}
 """
     return dict(caption=caption, first_comment=comment)
