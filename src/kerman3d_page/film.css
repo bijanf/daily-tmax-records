@@ -1,0 +1,83 @@
+/* «هوای شهرِ شما چقدر تمیز است؟» (airme_fa, design 2): the daylight 3D look of the Alborz ice reel. One 1080 x 1920 stage
+   drawn for a time t by film.js. Paper, ink and the red key are the Alborz reel's own tokens. */
+@font-face { font-family: "Vazirmatn"; font-weight: 500; src: url("/fonts/vazirmatn/Vazirmatn-Medium.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; src: url("/fonts/vazirmatn/Vazirmatn-Bold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 800; src: url("/fonts/vazirmatn/Vazirmatn-ExtraBold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 900; src: url("/fonts/vazirmatn/Vazirmatn-Black.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("/fonts/inter/ttf/Inter-Medium.ttf"); }
+@font-face { font-family: "Lalezar"; font-weight: 400; src: url("/fonts/lalezar/Lalezar-Regular.ttf"); }
+
+:root { --paper: #F3ECE1; --ink: #2E2118; --mark: #A03129; --card: #FBF7F0; --muted: #7a6e62; --left: 96px; --width: 828px; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--ink);
+  font-family: "Vazirmatn", sans-serif; font-weight: 500; direction: rtl;
+  background: linear-gradient(180deg, #7FA6CF 0%, #A9C1D9 30%, #D9D4C8 52%, #E9DCC4 62%, #E9DCC4 100%); }
+.abs { position: absolute; }
+svg { position: absolute; overflow: visible; }
+
+#progress { position: absolute; left: var(--left); top: 164px; width: var(--width); height: 10px; display: flex; gap: 10px; z-index: 5; }
+#progress .seg { flex: 1; height: 10px; border-radius: 5px; background: rgba(46, 33, 24, 0.18); overflow: hidden; position: relative; }
+#progress .seg i { position: absolute; right: 0; top: 0; bottom: 0; width: 0; background: var(--mark); border-radius: 5px; }
+.tagbar { position: absolute; right: 156px; top: 188px; background: var(--ink); color: var(--paper); border-radius: 12px;
+  padding: 0 18px 4px; font-weight: 700; font-size: 34px; line-height: 46px; white-space: nowrap; z-index: 5; }
+
+.head { position: absolute; left: var(--left); width: var(--width); top: 256px; display: flex; justify-content: flex-start; z-index: 4; }
+.hc { display: inline-block; text-align: right; background: rgba(251, 247, 240, 0.96); border-radius: 28px; padding: 12px 30px 22px;
+  box-shadow: 0 16px 36px rgba(20, 12, 6, 0.30); }
+.head .line { display: block; font-weight: 800; font-size: 62px; line-height: 86px; white-space: nowrap; }
+.head .key { background: var(--mark); color: var(--paper); border-radius: 16px; padding: 0 16px 4px; margin: 0 2px; }
+
+.chip { position: absolute; border-radius: 14px; padding: 0 18px 4px; font-weight: 800; white-space: nowrap; z-index: 3; }
+.chip.month { background: rgba(46, 33, 24, 0.86); color: var(--paper); font-size: 52px; line-height: 70px; }
+.chip.sub { background: rgba(251, 247, 240, 0.92); color: var(--ink); font-weight: 700; font-size: 30px; line-height: 44px;
+  box-shadow: 0 6px 18px rgba(20, 12, 6, 0.22); }
+.pin { position: absolute; background: rgba(46, 33, 24, 0.86); color: var(--paper); border-radius: 10px; padding: 0 12px 3px;
+  font-weight: 800; font-size: 30px; line-height: 42px; white-space: nowrap; z-index: 3; }
+
+/* the bar: a paper card at the bottom, like the Alborz reel's chart */
+.panel { position: absolute; left: 60px; width: 960px; top: 1196px; height: 284px; background: rgba(251, 247, 240, 0.96); border-radius: 26px;
+  box-shadow: 0 16px 36px rgba(20, 12, 6, 0.30); z-index: 2; }
+.unit { position: absolute; right: 96px; top: 1140px; font-weight: 700; font-size: 30px; line-height: 40px; color: #4a3a2e; white-space: nowrap; z-index: 3; }
+.tick { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 34px; line-height: 40px; color: var(--muted); white-space: nowrap; z-index: 3; }
+.who { position: absolute; font-weight: 700; font-size: 26px; line-height: 34px; color: var(--ink); white-space: nowrap; z-index: 3; }
+.cityv { position: absolute; font-weight: 800; font-size: 30px; line-height: 40px; color: var(--ink); white-space: nowrap; z-index: 3; }
+.cityv .n { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }
+.sources { position: absolute; right: 60px; top: 1518px; font-weight: 500; font-size: 24px; line-height: 34px; white-space: nowrap;
+  color: #4a3a2e; direction: ltr; z-index: 3; background: rgba(251, 247, 240, 0.86); border-radius: 10px; padding: 0 12px 2px; }
+
+/* the renewables reel: the small lines under the headline on a paper card, the scene's colour as a thin rule */
+.smallcard { position: absolute; left: var(--left); width: var(--width); z-index: 4; display: flex; justify-content: flex-start; }
+.smallcard .sc { display: inline-block; text-align: right; background: rgba(251, 247, 240, 0.94); border-radius: 22px; padding: 10px 26px 14px;
+  box-shadow: 0 12px 28px rgba(20, 12, 6, 0.26); }
+.smallcard .s { display: block; font-weight: 700; font-size: 40px; line-height: 58px; white-space: nowrap; color: #3a2c22; }
+.smallcard .dec { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }
+.legend3d { position: absolute; z-index: 4; background: rgba(251, 247, 240, 0.94); border-radius: 18px; padding: 10px 44px 12px;
+  box-shadow: 0 10px 24px rgba(20, 12, 6, 0.24); }
+.legend3d .t { font-weight: 700; font-size: 28px; line-height: 38px; color: #3a2c22; white-space: nowrap; }
+.legend3d .ticks { position: relative; height: 34px; }
+.legend3d .ticks span { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 28px; line-height: 34px; color: #7a6e62; }
+.pin.gold { background: #C98A12; color: #fff; }
+.note { position: absolute; font-weight: 700; font-size: 28px; line-height: 38px; color: #3a2c22; background: rgba(251, 247, 240, 0.9);
+  border-radius: 10px; padding: 0 12px 2px; white-space: nowrap; z-index: 4; }
+.cardbox { position: absolute; background: rgba(251, 247, 240, 0.95); border-radius: 26px; box-shadow: 0 16px 36px rgba(20, 12, 6, 0.32); z-index: 2; }
+.bname { position: absolute; font-weight: 800; font-size: 40px; line-height: 50px; color: #2E2118; white-space: nowrap; z-index: 3; }
+.bval { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 40px; line-height: 50px; color: #2E2118; white-space: nowrap; z-index: 3; }
+.bunit { position: absolute; font-weight: 700; font-size: 28px; line-height: 38px; color: #5a4e42; white-space: nowrap; z-index: 3; }
+.smallcard .s.ask { color: #A03129; font-weight: 800; }
+.photoline { position: absolute; right: 96px; top: 1440px; font-weight: 700; font-size: 26px; line-height: 36px; color: #fff; white-space: nowrap; z-index: 3;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.9); }
+.place { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 240px; line-height: 260px; white-space: nowrap; z-index: 4;
+  color: #FFE3A3; text-shadow: 0 6px 30px rgba(20, 12, 6, 0.75), 0 2px 4px rgba(20, 12, 6, 0.8); }
+.chip { position: absolute; border-radius: 12px; padding: 0 14px 3px; font-weight: 800; font-size: 36px; line-height: 50px; white-space: nowrap; z-index: 4;
+  background: rgba(251, 247, 240, 0.95); color: #2E2118; box-shadow: 0 6px 16px rgba(20, 12, 6, 0.3); }
+.chip.red { background: #A03129; color: #fff; }
+.chip.dark { background: rgba(46, 33, 24, 0.86); color: #F3ECE1; }
+.xnote { position: absolute; font-weight: 700; font-size: 26px; line-height: 36px; color: #3a2c22; background: rgba(251, 247, 240, 0.92);
+  border-radius: 10px; padding: 0 12px 2px; white-space: nowrap; z-index: 4; }
+.tag { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 56px; line-height: 74px; white-space: nowrap; color: #fff;
+  background: #A03129; border-radius: 14px; padding: 0 16px 4px; z-index: 5; box-shadow: 0 8px 20px rgba(20, 12, 6, 0.35); }
+.lab { position: absolute; font-weight: 800; font-size: 28px; line-height: 38px; white-space: nowrap; color: #2E2118; z-index: 5; }
+.lab .dec, .tick .dec { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }
+.tick { position: absolute; font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 32px; line-height: 40px; color: #7a6e62; white-space: nowrap; z-index: 5; }
+
