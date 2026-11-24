@@ -19,6 +19,10 @@ function css(e, o) { for (const k in o) e.style[k] = typeof o[k] === "number" ? 
 function marked(parent, s) {
   s.split(/(\{[^}]*\})/).forEach(part => { if (!part) return; if (part[0] === "{") el("span", "key", parent, part.slice(1, -1)); else parent.appendChild(document.createTextNode(part)); });
 }
+function decimals(parent, s) {                       // a decimal in the display face: Vazirmatn draws «٫» like «/» («۱٫۴» would read as a quarter)
+  s.split(/([۰-۹]+٫[۰-۹]+)/).forEach((part, k) => { if (!part) return; if (k % 2) el("span", "dec", parent, part); else parent.appendChild(document.createTextNode(part)); });
+  return parent;
+}
 function fit(nodes, limit, floor) {
   if (!nodes.length) return;
   let size = parseFloat(getComputedStyle(nodes[0]).fontSize);
@@ -153,7 +157,7 @@ async function main() {
   function headOf(root, title, small, side) {
     const head = el("div", "head k-" + side, root);
     const lines = title.split(" // ").map(s => { const ln = el("span", "line", head); marked(ln, s); return ln; });
-    const smalls = small ? small.split(" // ").map(s => el("span", "small" + (/[؟?]$/.test(s) ? " ask" : ""), head, s)) : [];
+    const smalls = small ? small.split(" // ").map(s => decimals(el("span", "small" + (/[؟?]$/.test(s) ? " ask" : ""), head), s)) : [];
     return { head, lines, smalls };
   }
   function frame(sc) {
