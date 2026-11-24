@@ -24,6 +24,7 @@ const STILLS = {
   manjil:  { ter: "manjil", drape: "manjil", view: [49.42, 36.72, 62, 352, 20, 2.0, 42], words: "wind_before", pins: ["manjil"] },
   square:  { ter: "iran", drape: null, view: [55.2, 34.0, 1900, 188, 46, 4, 40], words: "square", pins: ["tehran"], square: true },
   sabalan: { ter: "sabalan", drape: null, view: [47.76, 38.33, 44, 318, 19, 2.0, 44], words: "sabalan", pins: ["meshkinshahr", "sabalan"] },
+  corridor: { ter: "iran", drape: "wind", view: [60.9, 32.6, 1150, 172, 30, 6, 40], words: "wind_before", pins: ["zabol", "khaf"], stream: true, orbit: 6 },
 };
 
 async function main() {
@@ -97,6 +98,43 @@ async function main() {
     for (let k = 0; k < p.count; k++) { const x = r[3 * k], y = r[3 * k + 1]; p.array[3 * k + 2] = r[3 * k + 2] * ve - (x * x + y * y) / (2 * KM) + 0.4 * ve; }
     p.needsUpdate = true; }); }
 
+  // ── the summer flow (ERA5-Land, June-September 1991-2020): particles along the traced lines, a pure function of t ──
+  const ST = F.stream, sbuf = new Float32Array(await (await fetch("/build/" + ST.file)).arrayBuffer());
+  const LINES = []; { let o = 0; for (const c of ST.counts) { LINES.push([o, c]); o += c; } }
+  const HEADS = 2, TAIL = 26, NP = LINES.length * HEADS * TAIL;
+  const pp = new Float32Array(3 * NP), pa = new Float32Array(NP), ps = new Float32Array(NP);
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute("position", new THREE.BufferAttribute(pp, 3)); pgeo.setAttribute("a", new THREE.BufferAttribute(pa, 1)); pgeo.setAttribute("sz", new THREE.BufferAttribute(ps, 1));
+  const pmat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthTest: true, depthWrite: false,
+    vertexShader: `in float a; in float sz; out float vA; void main() { vA = a; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = sz; }`,
+    fragmentShader: `precision highp float; in float vA; out vec4 colour; void main() { vec2 q = gl_PointCoord - 0.5; float r = length(q); if (r > 0.5) discard;
+      float e = smoothstep(0.5, 0.15, r); colour = vec4(vec3(1.0, 1.0, 0.98) * e * vA, e * vA); }`,
+    blending: THREE.NormalBlending, premultipliedAlpha: true });
+  const pts = new THREE.Points(pgeo, pmat); pts.frustumCulled = false; TER.iran.scene.add(pts);
+  let SXYZ = null, SVE = -1;
+  function streamXYZ(ve) {                         // every point of every line on the ground, a little above it
+    if (SVE === ve) return; SVE = ve; const T = TER.iran; SXYZ = new Float32Array(sbuf.length / 2 * 3);
+    for (let k = 0; k < sbuf.length / 2; k++) { const lon = sbuf[2 * k], lat = sbuf[2 * k + 1], [x, y] = T.xy(lon, lat);
+      SXYZ[3 * k] = x; SXYZ[3 * k + 1] = y; SXYZ[3 * k + 2] = T.heightAt(lon, lat) * ve + 1.2 + 0.25 * ve - (x * x + y * y) / (2 * KM); }
+  }
+  function streamAt(t, ve, on) {
+    pts.visible = on; if (!on) return; streamXYZ(ve);
+    const RATE = 13;                              // points of a line a second: one point is dt_h hours of the mean flow
+    let q = 0;
+    LINES.forEach(([o, n], li) => {
+      for (let h = 0; h < HEADS; h++) {
+        const ph = ((li * 0.618034 + h / HEADS) % 1) * n, head = (ph + t * RATE) % n;
+        for (let k = 0; k < TAIL; k++) {
+          const f = head - 0.28 * k, i0 = Math.max(0, Math.floor(f)), i1 = Math.min(n - 1, i0 + 1), w = clamp(f - i0);
+          const A = 3 * (o + i0), B = 3 * (o + i1), fade = Math.min(1, head / 6, (n - head) / 6);
+          pp[3 * q] = lerp(SXYZ[A], SXYZ[B], w); pp[3 * q + 1] = lerp(SXYZ[A + 1], SXYZ[B + 1], w); pp[3 * q + 2] = lerp(SXYZ[A + 2], SXYZ[B + 2], w);
+          pa[q] = (f < 0 ? 0 : (1 - k / TAIL) ** 1.3) * 0.9 * clamp(fade); ps[q] = k === 0 ? 6.5 : 4.6 - 2.6 * k / TAIL; q++;
+        }
+      }
+    });
+    pgeo.attributes.position.needsUpdate = true; pgeo.attributes.a.needsUpdate = true; pgeo.attributes.sz.needsUpdate = true;
+  }
+
   // ── the words: the progress, the tag, the headline card, the small lines on paper ──
   const prog = el("div", null, stage); prog.id = "progress"; for (let k = 0; k < 6; k++) el("i", null, el("div", "seg", prog));
   el("div", "tagbar", stage, "انرژیِ ایران");
@@ -108,13 +146,14 @@ async function main() {
 
   await document.fonts.ready;
   window.renderAt = function (t, opts = {}) {
-    const S = STILLS[opts.still || "sun"], T = TER[S.ter], [lon, lat, d, az, elv, ve, fov] = S.view;
+    const S = STILLS[opts.still || "sun"], T = TER[S.ter], [lon, lat, d, az0, elv, ve, fov] = S.view, az = az0 + (S.orbit || 0) * Math.sin(t / 8);
     const [x, y] = T.xy(lon, lat), A = az * Math.PI / 180, E = elv * Math.PI / 180;
     cam.fov = fov; cam.updateProjectionMatrix();
     cam.position.set(x + d * Math.sin(A) * Math.cos(E), y + d * Math.cos(A) * Math.cos(E), T.heightAt(lon, lat) * ve + d * Math.sin(E)); cam.lookAt(x, y, T.heightAt(lon, lat) * ve);
     T.mat.uniforms.uVE.value = ve; T.mat.uniforms.uFogNear.value = 0.9 * d; T.mat.uniforms.uFogFar.value = 3.0 * d;
     T.mat.uniforms.tDrape.value = S.drape ? DR[S.drape] : empty; T.mat.uniforms.uDrape.value = S.drape ? 1 : 0;
     SQ.visible = !!S.square; if (S.square) placeSquares(ve);
+    streamAt(t, ve, !!S.stream && S.ter === "iran");
     ren.render(T.scene, cam);
     // the words of the scene (version 2's, asserted there)
     const W = F.words, pair = S.words === "wind_before" ? W.wind_before : W.scenes[S.words];

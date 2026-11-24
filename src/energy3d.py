@@ -64,6 +64,54 @@ def terrain(name: str, dem: Path, pic: Path, box, step: int) -> dict:
     return out
 
 
+STREAM_BOX = (54.0, 26.0, 64.0, 37.5)        # W, S, E, N: eastern Iran, the Sistan-Khaf corridor and its neighbours
+ERA5L = DATA / "era5" / "uv10_land_JJAS_1991_2020.nc"
+
+
+def streamlines(n_seed: int = 2600, steps: int = 90, dt_h: float = 0.35, seed: int = 1405) -> dict:
+    """Lines along the mean summer flow (ERA5-Land, 10 m, June-September 1991-2020, the mean of the monthly components):
+    seeds spread over the land of STREAM_BOX, each traced forward with second-order Runge-Kutta, dt_h hours a step, so
+    a line's points are equal in time (faster wind, longer steps). Stops at the sea (no value) or under 1 m/s. Written as
+    iran/stream.bin (float32 lon, lat per point) and the points per line; no number from this is shown on screen."""
+    import xarray as xr
+    from scipy.interpolate import RegularGridInterpolator
+    ds = xr.open_dataset(ERA5L)
+    t = [d for d in ds["u10"].dims if d not in ("latitude", "longitude")][0]
+    U, V = ds["u10"].mean(t).values, ds["v10"].mean(t).values
+    lat, lon = ds.latitude.values, ds.longitude.values
+    if lat[0] > lat[-1]:
+        lat, U, V = lat[::-1], U[::-1], V[::-1]
+    fu = RegularGridInterpolator((lat, lon), U, bounds_error=False, fill_value=np.nan)
+    fv = RegularGridInterpolator((lat, lon), V, bounds_error=False, fill_value=np.nan)
+    W0, S0, E0, N0 = STREAM_BOX
+    rng = np.random.default_rng(seed)
+    pts = np.c_[rng.uniform(S0, N0, 6 * n_seed), rng.uniform(W0, E0, 6 * n_seed)]
+    ok = np.isfinite(fu(pts))
+    pts = pts[ok][:n_seed]
+    k_lat = 3600 * dt_h / 110574.0
+    def vel(p):
+        u, v = fu(p), fv(p)
+        return np.c_[v * k_lat, u * k_lat / np.cos(np.radians(p[:, 0]))], np.hypot(u, v)
+    lines = [[q.copy()] for q in pts]
+    alive = np.ones(len(pts), bool)
+    cur = pts.copy()
+    for _ in range(steps):
+        d1, sp = vel(cur)
+        mid = cur + 0.5 * d1
+        d2, _ = vel(mid)
+        nxt = cur + d2
+        stop = ~np.isfinite(nxt).all(1) | ~(sp >= 1.0) | (nxt[:, 0] < S0 - 1) | (nxt[:, 0] > N0 + 1) | (nxt[:, 1] < W0 - 1) | (nxt[:, 1] > E0 + 1)
+        alive &= ~stop
+        for i in np.flatnonzero(alive):
+            lines[i].append(nxt[i].copy())
+        cur = np.where(alive[:, None], nxt, cur)
+    lines = [np.array(L) for L in lines if len(L) >= 12]
+    flat = np.concatenate([L[:, ::-1] for L in lines]).astype(np.float32)        # lon, lat
+    (BUILD / "iran" / "stream.bin").write_bytes(flat.tobytes())
+    return dict(file="iran/stream.bin", counts=[int(len(L)) for L in lines], box=list(STREAM_BOX), dt_h=dt_h,
+                source="ERA5-Land 10 m, June-September 1991-2020 (Copernicus C3S)")
+
+
 def film() -> dict:
     BUILD.mkdir(parents=True, exist_ok=True)
     v2 = json.loads(V2.read_text(encoding="utf-8"))
@@ -81,6 +129,7 @@ def film() -> dict:
     out = dict(size=[1080, 1920], fps=30, terrains=ter, drapes=dr, words=v2["words"], numbers={k: v2["numbers"][k] for k in ("square", "hour_share", "ghi")},
                places=v2["places"] | dict(meshkinshahr=(38.40, 47.68), sabalan=(38.27, 47.82)), squares=v2["squares"], pv=v2["pv"],
                ramps=dict(gold=[[p, list(c)] for p, c in GOLD], teal=[[p, list(c)] for p, c in TEAL]))
+    out["stream"] = streamlines()
     (BUILD / "film.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
@@ -91,6 +140,8 @@ def main() -> None:
         H = t["heights"]
         print(f"{k:8s} heights {H['nx']} x {H['ny']}, highest {H['max_m']:.0f} m; ground {t['ground']['w']} x {t['ground']['h']}")
     print("drapes:", ", ".join(f"{k} {d['w']}x{d['h']}" for k, d in f["drapes"].items()))
+    c = f["stream"]["counts"]
+    print(f"streamlines: {len(c)} lines, {sum(c)} points, median {int(np.median(c))} points a line")
 
 
 if __name__ == "__main__":
