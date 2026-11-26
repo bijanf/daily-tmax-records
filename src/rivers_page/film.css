@@ -1,0 +1,48 @@
+/* «آبِ رودهای ایران کجا می‌رود؟» (rivers_fa): the paper over Blender's frames. The Alborz reel's tokens (paper, ink, the
+   red key, white rounded cards, dark chips, a thin progress bar) in two themes: day (the house look) and dark (the owner's
+   reference). One 1080 x 1920 stage. */
+@font-face { font-family: "Vazirmatn"; font-weight: 500; src: url("/fonts/vazirmatn/Vazirmatn-Medium.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; src: url("/fonts/vazirmatn/Vazirmatn-Bold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 800; src: url("/fonts/vazirmatn/Vazirmatn-ExtraBold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 900; src: url("/fonts/vazirmatn/Vazirmatn-Black.ttf"); }
+@font-face { font-family: "Lalezar"; font-weight: 400; src: url("/fonts/lalezar/Lalezar-Regular.ttf"); }
+
+:root { --paper: #EFE7DA; --ink: #2E2118; --mark: #A03129; --card: rgba(251, 247, 240, 0.96); --cardline: rgba(46, 33, 24, 0.12);
+        --muted: #6f6357; --chip: rgba(46, 33, 24, 0.88); --chipink: #F3ECE1; --track: rgba(46, 33, 24, 0.20);
+        --shadow: 0 16px 36px rgba(20, 12, 6, 0.26); --left: 96px; --width: 828px; }
+.dark { --paper: #14171C; --ink: #EEE7DB; --mark: #C8443A; --card: rgba(30, 35, 43, 0.94); --cardline: rgba(238, 231, 219, 0.14);
+        --muted: #A9A196; --chip: rgba(238, 231, 219, 0.92); --chipink: #14171C; --track: rgba(238, 231, 219, 0.22);
+        --shadow: 0 16px 36px rgba(0, 0, 0, 0.45); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--ink); font-family: "Vazirmatn", sans-serif;
+  font-weight: 500; direction: rtl; background: var(--paper); }
+#bg, #bgprev { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+#bgprev { opacity: 0; }
+
+#progress { position: absolute; left: var(--left); top: 164px; width: var(--width); height: 10px; display: flex; gap: 10px; z-index: 5; }
+#progress .seg { flex: 1; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; position: relative; }
+#progress .seg i { position: absolute; right: 0; top: 0; bottom: 0; width: 0; background: var(--mark); border-radius: 5px; }
+.tagbar { position: absolute; right: 96px; top: 190px; background: var(--chip); color: var(--chipink); border-radius: 12px;
+  padding: 0 18px 4px; font-weight: 700; font-size: 32px; line-height: 46px; white-space: nowrap; z-index: 5; }
+
+.head { position: absolute; left: var(--left); width: var(--width); top: 262px; display: flex; justify-content: flex-start; z-index: 4; }
+.hc { display: inline-block; text-align: right; background: var(--card); border-radius: 28px; padding: 12px 30px 22px; box-shadow: var(--shadow); }
+.head .line { display: block; font-weight: 800; font-size: 64px; line-height: 90px; white-space: nowrap; }
+.head .key { background: var(--mark); color: #F7F1E7; border-radius: 16px; padding: 0 16px 4px; margin: 0 2px; }
+.sub { position: absolute; left: var(--left); width: var(--width); z-index: 4; display: flex; justify-content: flex-start; }
+.sub .sc { display: inline-block; background: var(--card); border-radius: 22px; padding: 8px 26px 12px; box-shadow: var(--shadow);
+  font-weight: 700; font-size: 38px; line-height: 56px; white-space: nowrap; color: var(--muted); }
+
+.legend { position: absolute; left: 96px; width: 804px; top: 1372px; background: var(--card); border-radius: 28px; box-shadow: var(--shadow);
+  padding: 22px 30px 20px; z-index: 4; }
+.legend .lt { font-weight: 800; font-size: 32px; line-height: 44px; margin-bottom: 10px; }
+.legend .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; row-gap: 6px; }
+.legend .it { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 31px; line-height: 46px; white-space: nowrap; }
+.legend .sw { width: 34px; height: 34px; border-radius: 9px; flex: none; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.10); }
+.legend .wall { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--cardline); display: flex; align-items: center; gap: 16px;
+  font-weight: 700; font-size: 29px; line-height: 42px; color: var(--muted); white-space: nowrap; }
+.legend .wall svg { flex: none; }
+.sources { position: absolute; right: 180px; top: 1712px; font-weight: 500; font-size: 22px; line-height: 30px; white-space: nowrap;
+  color: var(--muted); direction: ltr; z-index: 3; }
+.dec, .num { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }
