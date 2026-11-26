@@ -174,6 +174,23 @@ def era5(names=None) -> None:
         c.retrieve(ds, req | dict(area=ERA5_AREA, data_format="netcdf", download_format="unarchived"), str(tmp))
         tmp.rename(dst)
         print(f"fetched {file} in {time.time() - t0:.0f} s, {dst.stat().st_size / 1e6:.1f} MB", flush=True)
+    unzip_all(d)
+
+
+def unzip_all(d: Path) -> None:
+    """The CDS sends a zip of netCDF files (one per kind of field: averaged or accumulated) when a request mixes them,
+    whatever download_format says: unpack each into a folder of its own name."""
+    import zipfile
+    for f in sorted(d.glob("*.nc")):
+        if zipfile.is_zipfile(f):
+            out = d / f.stem
+            if not out.exists():
+                out.mkdir()
+                with zipfile.ZipFile(f) as z:
+                    for n in z.namelist():
+                        assert "/" not in n and n.endswith(".nc"), n
+                    z.extractall(out)
+            print("unpacked", f.name, "->", ", ".join(p.name for p in sorted(out.glob("*.nc"))), flush=True)
 
 
 CHELSA = "https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{}"
