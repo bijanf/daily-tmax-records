@@ -101,11 +101,13 @@ def ground() -> dict:
     iran = ne[ne["ADM0_A3"] == "IRN"].geometry.union_all()
     inside = raster([(iran, 1)], Wd, H).astype(bool) & ~water
     B = gpd.read_file(DATA / "hybas12_iran.gpkg")
+    full = gpd.read_file(DATA / "hybas12.gpkg", ignore_geometry=True)[["HYBAS_ID", "DIST_SINK"]]
+    B = B.merge(full, on="HYBAS_ID", how="left")
     code = raster([(g, DEST.index(k) + 1) for g, k in zip(B.geometry, B["dest"])], Wd, H)
     # a unit's polygon can leave a pixel of Iran unclaimed along the border: give it the nearest unit's code
     miss = inside & (code == 0)
+    idx = ndimage.distance_transform_edt(code == 0, return_distances=False, return_indices=True)
     if miss.any():
-        idx = ndimage.distance_transform_edt(code == 0, return_distances=False, return_indices=True)
         code[miss] = code[idx[0][miss], idx[1][miss]]
     # the border, a soft line of about 1.2 km
     edge = inside ^ ndimage.binary_erosion(inside, iterations=3)
@@ -155,15 +157,54 @@ def ground() -> dict:
         im.save(d / f"ground_{look}.jpg", quality=92)
         out[look] = dict(file=f"iran/ground_{look}.jpg", w=Wd, h=H)
         print("saved", d / f"ground_{look}.jpg", flush=True)
-    np.save(d / "dest_code.npy", code[::4, ::4])
+        # the film's ground: the same picture untinted and without lines (the shader tints it as the film says)
+        plain = np.where(water[..., None], sea, outside).copy()
+        plain[inside] = base[inside]
+        Image.fromarray(np.clip(plain, 0, 255).round().astype(np.uint8), "RGB").save(d / f"base_{look}.jpg", quality=92)
+        out["base_" + look] = dict(file=f"iran/base_{look}.jpg", w=Wd, h=H)
+    # the data picture: R the destination (code x 40), G the distance to the sink as a share of the destination's
+    # longest (the colour runs up the rivers from where the water ends), B the river lines, A Iran's border
+    from rasterio import features
+    from rasterio.transform import from_bounds
+    tr = from_bounds(W, S, E, N, Wd, H)
+    dist = features.rasterize([(g, float(v)) for g, v in zip(B.geometry, B["DIST_SINK"])], out_shape=(H, Wd), transform=tr,
+                              fill=0.0, dtype="float32")
+    if miss.any():
+        dist[miss] = dist[idx[0][miss], idx[1][miss]]
+    share = np.zeros_like(dist)
+    for i, k in enumerate(DEST):
+        m = inside & (code == i + 1)
+        top = np.percentile(dist[m], 98)
+        share[m] = np.clip(dist[m] / top, 0, 1)
+    lines = Image.new("L", (Wd, H), 0)
+    draw = ImageDraw.Draw(lines)
+    for g, up in zip(R.geometry, R["UPLAND_SKM"]):
+        wpx = int(round(1 + 2.4 * min(1.0, math.log10(up / 100.0) / 3.0)))
+        for part in getattr(g, "geoms", [g]):
+            xy = [((x - W) / (E - W) * Wd, (N - y) / (N - S) * H) for x, y in part.coords]
+            if len(xy) > 1:
+                draw.line(xy, fill=255, width=wpx, joint="curve")
+    L = np.asarray(lines).copy()
+    L[water] = 0
+    data = np.dstack([np.where(inside, code, 0) * 40, np.round(share * 255), L, edge * 255]).astype(np.uint8)
+    Image.fromarray(data, "RGBA").save(d / "data.png", optimize=True)
+    out["data"] = dict(file="iran/data.png", w=Wd, h=H)
+    print("saved", d / "data.png", flush=True)
     return out
 
 
 def walls() -> dict:
-    """The reaches drawn as walls: every reach with a natural mean flow of at least 1 m3/s or 1,000 km2 upstream."""
+    """The reaches drawn as walls: every reach of at least 500 km2 upstream that src/get_rivers.py matched to a GloFAS
+    cell (data/rivers/match.csv); its cell index goes with it."""
     import geopandas as gpd
+    import pandas as pd
     R = gpd.read_file(DATA / "rivers_iran.gpkg")
-    R = R[((R["DIS_AV_CMS"] >= 1.0) | (R["UPLAND_SKM"] >= 1000)) & (R["UPLAND_SKM"] < SHATT_KM2)].reset_index(drop=True)
+    M = pd.read_csv(DATA / "match.csv")[["HYRIV_ID", "gj", "gi"]]
+    R = R.merge(M, on="HYRIV_ID", how="inner")
+    R = R[(R["gj"] >= 0) & (R["UPLAND_SKM"] < SHATT_KM2)].reset_index(drop=True)
+    cells = np.load(DATA / "glofas" / "cells.npy")
+    cid = {(int(j), int(i)): k for k, (j, i) in enumerate(cells)}
+    R["cell"] = [cid[(int(j), int(i))] for j, i in zip(R["gj"], R["gi"])]
     pts, rid = [], []
     for i, g in enumerate(R.geometry):
         for part in getattr(g, "geoms", [g]):
@@ -180,18 +221,173 @@ def walls() -> dict:
         start[k] = True
         k += len(c)
     np.savez_compressed(BUILD / "walls.npz", lonlat=P, reach=I, start=start, hyriv=R["HYRIV_ID"].values.astype(np.int64),
-                        dest=np.array([DEST.index(x) for x in R["dest"]], np.int8),
+                        dest=np.array([DEST.index(x) for x in R["dest"]], np.int8), cell=R["cell"].values.astype(np.int32),
                         q_nat=R["DIS_AV_CMS"].values.astype(np.float32), upland=R["UPLAND_SKM"].values.astype(np.float32))
     print("walls:", len(R), "reaches,", len(P), "points")
     return dict(file="walls.npz", reaches=int(len(R)), points=int(len(P)))
 
 
-def main() -> None:
+def packs() -> None:
     BUILD.mkdir(parents=True, exist_ok=True)
     pack = dict(box=list(BOX), origin=[LON0, LAT0], km_deg=[KX, KY], dest=DEST,
                 colours={k: list(v) for k, v in COLOURS.items()}, heights=heights(), ground=ground(), walls=walls())
     (BUILD / "packs.json").write_text(json.dumps(pack, indent=1, ensure_ascii=False), encoding="utf-8")
     print("saved", BUILD / "packs.json")
+
+
+# ── the film's clock ─────────────────────────────────────────────────────────────────────────────────────────────────
+def fa(s) -> str:
+    return str(s).translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
+
+
+# Iran's six main basins (Ministry of Energy; FAO AQUASTAT, Fanack): the shares on screen are HydroSHEDS' and must stay
+# within 1.5 % of these (src/get_rivers.py destinations printed the comparison, 26 Nov 2026)
+OFFICIAL_KM2 = dict(gulf=424_500, caspian=174_000, urmia=51_800, central=824_400, east=103_200, karakum=44_200)
+
+
+def shares() -> dict:
+    import geopandas as gpd
+    B = gpd.read_file(DATA / "hybas12_iran.gpkg", ignore_geometry=True)
+    a = B.groupby("dest")["in_km2"].sum()
+    tot = float(a.sum())
+    off = sum(OFFICIAL_KM2.values())
+    out = {}
+    for k in DEST:
+        ours, theirs = float(a[k]) / tot, OFFICIAL_KM2[k] / off
+        assert abs(float(a[k]) / OFFICIAL_KM2[k] - 1) < 0.015, (k, float(a[k]), OFFICIAL_KM2[k])
+        assert round(100 * ours) == round(100 * theirs), (k, ours, theirs)       # the same whole percent either way
+        out[k] = dict(km2=round(float(a[k])), share=ours, official_share=theirs, pct=round(100 * ours))
+    closed = sum(out[k]["share"] for k in ("urmia", "central", "east", "karakum"))
+    out["closed"] = dict(share=closed, pct=round(100 * closed))
+    out["no_ocean"] = dict(share=closed + out["caspian"]["share"], pct=round(100 * (closed + out["caspian"]["share"])))
+    assert out["gulf"]["pct"] == 26 and out["caspian"]["pct"] == 11 and out["closed"]["pct"] == 63 and out["no_ocean"]["pct"] == 74
+    assert out["gulf"]["pct"] + out["caspian"]["pct"] + out["closed"]["pct"] == 100
+    return out
+
+
+# the places named on the map: (lon, lat, name, water?) lakes snap to the GSHHG water body nearest the point (20 km)
+PLACES = dict(
+    gulf=(51.6, 27.4, "خلیج فارس", False), oman=(58.4, 25.2, "دریای عمان", False), caspian=(51.0, 38.6, "دریای خزر", False),
+    urmia=(45.45, 37.75, "دریاچهٔ ارومیه", True), namak=(51.82, 34.71, "دریاچهٔ نمک", True), gavkhouni=(52.87, 32.16, "گاوخونی", True),
+    bakhtegan=(53.95, 29.40, "بختگان", True), jazmurian=(58.82, 27.42, "جازموریان", False), lut=(58.60, 30.55, "لوت", False),
+    kavir=(54.40, 34.60, "دشت کویر", False), hamun=(61.25, 31.30, "هامون", True), karakum=(60.0, 38.0, "قره‌قوم", False))
+
+
+def places() -> dict:
+    from scipy import ndimage
+    W, S, E, N = BOX
+    w, h = 2150, 1650                                                   # 0.01 degree
+    water = water_mask(w, h)
+    lab, n = ndimage.label(water)
+    out = {}
+    for k, (lon, lat, name, lake) in PLACES.items():
+        if lake:
+            j, i = int((N - lat) / (N - S) * h), int((lon - W) / (E - W) * w)
+            r = 20
+            win = lab[max(j - r, 0): j + r, max(i - r, 0): i + r]
+            ids = [v for v in np.unique(win) if v]
+            if ids:                                                       # a lake in GSHHG: its centre
+                best = max(ids, key=lambda v: (win == v).sum())
+                jj, ii = np.nonzero(lab == best)
+                assert len(jj) < 400_000, (k, "snapped to the sea")
+                lat, lon = N - (jj.mean() + 0.5) / h * (N - S), W + (ii.mean() + 0.5) / w * (E - W)
+                print(f"  {k}: snapped to a GSHHG lake of {len(jj) * 1.1 * 0.94:.0f} km2 at {lon:.2f} E {lat:.2f} N")
+            else:                                                         # a salt flat GSHHG does not draw: the given point
+                print(f"  {k}: no GSHHG water within 20 km, kept {lon:.2f} E {lat:.2f} N")
+        out[k] = dict(lon=round(float(lon), 3), lat=round(float(lat), 3), name=name)
+    return out
+
+
+def words(s: str | None) -> float:
+    """The owner's reading weight of a string: a word 1, a number 0.4 (onebit_reading's rule)."""
+    if not s:
+        return 0.0
+    import re
+    toks = [t for t in re.split(r"[\s/]+", s.replace("{", "").replace("}", "")) if t and t not in ("،", "؛", ":", "·")]
+    return sum(0.4 if re.fullmatch(r"[۰-۹0-9٫.,٬٪]+", t.strip("،؛:؟")) else 1.0 for t in toks)
+
+
+def reading(sc: list[dict], pl: dict) -> None:
+    """Each scene at least 1 s + its words at 2.5 a second (headline and small lines in full, chips, pins and card labels
+    at half), and 3 s after its last string comes in (the owner, 9 and 12 Nov 2026)."""
+    for s in sc:
+        full = words(s["title"].replace("//", " ")) + words((s.get("small") or "").replace("//", " "))
+        half = sum(words(c["text"]) for c in s.get("chips", [])) + sum(words(pl[p]["name"]) for p, _ in s.get("pins", []))
+        half += sum(words(x) for x in s.get("card_words", []))
+        need = 1.0 + (full + 0.5 * half) / 2.5
+        last = max([0.0] + list(s.get("small_at", [])) + [c["at"] for c in s.get("chips", [])] + [a for _, a in s.get("pins", [])]
+                   + [a for _, a in s.get("bar", [])] + ([s["bracket"]["at"]] if "bracket" in s else []))
+        s["reading"] = dict(words=full + 0.5 * half, need=round(need, 2), last=last)
+        assert s["length"] >= need - 1e-9, (s["key"], s["length"], need)
+        assert s["length"] >= last + 3.0 - 1e-9, (s["key"], s["length"], last)
+
+
+def scenes(sh: dict) -> list[dict]:
+    p = lambda k: fa(sh[k]["pct"])
+    return [
+        dict(key="hook", length=7.0, title="آبِ رودهای ایران // به کجا {می‌رود}؟",
+             small="زمین، به رنگِ جایی که آبش به آن می‌رسد", small_at=[2.4],
+             sources="HydroSHEDS (WWF) · SRTM15+ · Sentinel-2 cloudless (EOX)"),
+        dict(key="gulf", length=9.5, title="فقط {یک‌چهارمِ} ایران // به اقیانوس راه دارد",
+             small=f"خلیج فارس و دریای عمان: {p('gulf')}٪ خاکِ ایران", small_at=[2.6], bar=[("gulf", 2.8)],
+             card_words=["خاکِ ایران، به جایی که آبش می‌رسد", "اقیانوس", p("gulf")],
+             pins=[("gulf", 0.8), ("oman", 1.2)], sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+        dict(key="caspian", length=8.5, title="خزر هم {دریاچه} است",
+             small=f"{p('caspian')}٪ خاکِ ایران به خزر می‌ریزد // و خزر به هیچ اقیانوسی راه ندارد", small_at=[1.6, 3.6],
+             bar=[("caspian", 1.8)], card_words=["خزر", p("caspian")],
+             pins=[("caspian", 0.6)], sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+        dict(key="closed", length=11.0, title=f"آبِ {{{p('closed')}٪}} ایران // به هیچ دریایی نمی‌رسد",
+             small="به دریاچه‌های نمک و کویرها می‌رسد", small_at=[2.0], bar=[("closed", 2.4)],
+             card_words=["کویرها و دریاچه‌های بسته", p("closed")],
+             pins=[("urmia", 1.0), ("namak", 2.6), ("gavkhouni", 3.2), ("bakhtegan", 3.8), ("kavir", 4.4), ("lut", 5.0),
+                   ("jazmurian", 5.6), ("hamun", 6.4), ("karakum", 7.0)],
+             sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+        dict(key="tally", length=6.0, title=f"{{سه‌چهارمِ}} ایران // راهی به اقیانوس ندارد",
+             small=None, small_at=[], bracket=dict(at=1.0, text=f"{fa(sh['no_ocean']['pct'])}٪ بی‌راه به اقیانوس"),
+             card_words=[f"{fa(sh['no_ocean']['pct'])}٪ بی‌راه به اقیانوس"],
+             sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+    ]
+
+
+def tally(sh: dict) -> list[dict]:
+    """The bar of Iran's land under the basin scenes; each part comes in with its scene (bar: [(key, at)])."""
+    out = [dict(key="gulf", pct=sh["gulf"]["pct"], name="اقیانوس"), dict(key="caspian", pct=sh["caspian"]["pct"], name="خزر"),
+           dict(key="closed", pct=sh["closed"]["pct"], name="کویرها و دریاچه‌های بسته")]
+    assert sum(x["pct"] for x in out) == 100 and out[1]["pct"] + out[2]["pct"] == sh["no_ocean"]["pct"]
+    return out
+
+
+def film() -> dict:
+    sh = shares()
+    pl = places()
+    sc = scenes(sh)
+    reading(sc, pl)
+    t = 0.0
+    for s in sc:
+        s["start"] = round(t, 3)
+        t += s["length"]
+    import sys
+    look = "dark" if "--dark" in sys.argv else "day"
+    tl = tally(sh)
+    for x in tl:                                                  # each part's film time
+        s = next(s for s in sc if any(k == x["key"] for k, _ in s.get("bar", [])))
+        x["at"] = round(s["start"] + dict(s["bar"])[x["key"]], 3)
+    out = dict(size=[1080, 1920], fps=25, look=look, colours={k: v[0 if look == "day" else 1] for k, v in COLOURS.items()},
+               scenes=sc, end=round(t, 3), places=pl, shares=sh, tally=tl)
+    (BUILD / "film.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    for s in sc:
+        r = s["reading"]
+        print(f"{s['key']:8s} {s['start']:6.2f} + {s['length']:5.2f} s: {r['words']:4.1f} words need {r['need']:5.2f} s, last at {r['last']:.1f} s")
+    print(f"end {t:.2f} s; places", {k: (v['lon'], v['lat']) for k, v in pl.items()})
+    return out
+
+
+def main() -> None:
+    import sys
+    if "packs" in sys.argv[1:]:
+        packs()
+    if "film" in sys.argv[1:] or len(sys.argv) == 1:
+        film()
 
 
 if __name__ == "__main__":

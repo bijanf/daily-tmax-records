@@ -1,49 +1,141 @@
-/* «آبِ رودهای ایران کجا می‌رود؟» (rivers_fa): the Persian paper over Blender's frames. For now the look stills only:
-   window.renderStill(theme, colours) draws the title, the six destinations and the sources over the frame set by
-   window.setFrame. No numbers on these stills. */
+/* «آبِ رودهای ایران کجا می‌رود؟» (rivers_fa): the Persian paper over Blender's frames. Every word, number and place
+   comes from /build/film.json (src/rivers3d.py) and the pins Blender projected for the frame (src/rivers_blender.py);
+   nothing is typed here but the layout. window.setFrame(src, prev, mix) puts the 3D frame under the paper;
+   window.renderAt(t, pins) draws the moment t; window.renderStill(theme, colours, wall) the two look stills. */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
+const fa = s => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 function el(tag, cls, parent, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function css(e, o) { for (const k in o) e.style[k] = typeof o[k] === "number" && k !== "zIndex" && k !== "opacity" ? o[k] + "px" : String(o[k]); return e; }
 function marked(parent, s) { s.split(/(\{[^}]*\})/).forEach(p => { if (!p) return; if (p[0] === "{") el("span", "key", parent, p.slice(1, -1)); else parent.appendChild(document.createTextNode(p)); }); }
 const SVGNS = "http://www.w3.org/2000/svg";
 function svg(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const boxOf = e => e.getBoundingClientRect();
+const touch = (a, b, pad = 6) => a.left < b.right + pad && b.left < a.right + pad && a.top < b.bottom + pad && b.top < a.bottom + pad;
 
 const NAMES = { gulf: "خلیج فارس و دریای عمان", caspian: "دریای خزر", urmia: "دریاچهٔ ارومیه",
   central: "کویرهای فلات مرکزی", east: "هامون‌های مرزِ شرق", karakum: "قره‌قوم (ترکمنستان)" };
 const ORDER = ["gulf", "central", "caspian", "east", "urmia", "karakum"];
+// which side of its dot each name sits (fixed, so names never jump as the camera moves; overlaps are counted below)
+const SIDE = { gulf: "right", oman: "left", caspian: "right", urmia: "right", namak: "left", gavkhouni: "right", bakhtegan: "right",
+  kavir: "right", lut: "left", jazmurian: "left", hamun: "left", karakum: "right" };
 
 async function main() {
   const stage = document.getElementById("stage"), bg = document.getElementById("bg"), bgp = document.getElementById("bgprev");
-  const prog = el("div", null, stage); prog.id = "progress"; const segs = [0, 1, 2, 3, 4].map(() => el("i", null, el("div", "seg", prog)));
+  let F = null;
+  try { const r = await fetch("/build/film.json"); if (r.ok) F = await r.json(); } catch (e) { F = null; }
+  const SC = F ? F.scenes : [], END = F ? F.end : 1;
+  const prog = el("div", null, stage); prog.id = "progress";
+  const segs = (SC.length ? SC : [0, 1, 2, 3, 4]).map(() => el("i", null, el("div", "seg", prog)));
   el("div", "tagbar", stage, "ایران");
   const head = el("div", "head", stage), hc = el("div", "hc", head);
-  ["آبِ رودهای ایران", "به کجا {می‌رود}؟"].forEach(x => marked(el("span", "line", hc), x));
-  const sub = el("div", "sub", stage); el("div", "sc", sub, "زمین، به رنگِ جایی که آبش به آن می‌رسد");
+  const smc = el("div", "sub", stage), sc = el("div", "sc", smc);
+  const src = el("div", "sources", stage, "");
+  const pins = {};
+  if (F) for (const [k, P] of Object.entries(F.places)) pins[k] = { chip: el("div", "pin", stage, P.name), dot: el("div", "dot", stage) };
+
+  // the legend (look stills)
   const leg = el("div", "legend", stage);
-  const grid = el("div", "grid", leg);
-  const sw = {};
+  const grid = el("div", "grid", leg), sw = {};
   ORDER.forEach(k => { const it = el("div", "it", grid); sw[k] = el("span", "sw", it); el("span", null, it, NAMES[k]); });
   const wall = el("div", "wall", leg);
   const icon = svg("svg", { width: 70, height: 40, viewBox: "0 0 70 40" }, wall);
   svg("path", { d: "M4 36 L22 30 L40 33 L66 26 L66 8 L40 14 L22 6 L4 14 Z", fill: "#1F5A8C", opacity: 0.9 }, icon);
-  const wl = el("span", null, wall, "ارتفاعِ دیواره‌ها: آبِ رود");
-  const src = el("div", "sources", stage, "HydroSHEDS (WWF) · SRTM15+ · Sentinel-2 cloudless (EOX) · Natural Earth");
-  await document.fonts.ready;
+  el("span", null, wall, "ارتفاعِ دیواره‌ها: آبِ رود");
 
-  window.setFrame = async function (srcUrl) {
+  // the tally card: one bar of Iran's land, split by where its water ends; each part comes in with its scene
+  const TL = F && F.tally ? F.tally : [];
+  const tcard = el("div", "tally", stage), tbar = el("div", "tbar", tcard), tparts = [], tlabs = [];
+  TL.forEach(x => { tparts.push(el("i", null, tbar)); const l = el("div", "tl", tcard); el("b", "num", l, fa(x.pct) + "٪"); el("span", null, l, x.name); tlabs.push(l); });
+  const tnote = el("div", "tnote", tcard, "خاکِ ایران، به جایی که آبش می‌رسد");
+  const brk = el("div", "brk", tcard), brkt = el("div", "brkt", tcard, "");
+
+  await document.fonts.ready;
+  const hideAll = () => { [leg, tcard].forEach(e => { e.style.display = "none"; });
+    Object.values(pins).forEach(P => { P.chip.style.display = P.dot.style.display = "none"; }); };
+
+  function setWords(s, i) {
+    const k = s.key + ":" + i;
+    if (hc.dataset.k !== k) {
+      hc.dataset.k = k; hc.innerHTML = ""; s.title.split(" // ").forEach(x => marked(el("span", "line", hc), x));
+      sc.innerHTML = ""; (s.small ? s.small.split(" // ") : []).forEach(x => el("span", "s", sc, x));
+      smc.style.display = s.small ? "flex" : "none";
+    }
+    css(head, { top: 262 }); css(smc, { top: 262 + hc.offsetHeight + 18 });
+    return { lines: [...hc.children], smalls: [...sc.children], bottom: 262 + hc.offsetHeight + 18 + (s.small ? smc.offsetHeight : 0) };
+  }
+  function pin(k, P, a, minY, placed) {
+    const p = pins[k];
+    if (!P || !(a > 0)) return;
+    const [x, y, front] = P;
+    const e = clamp((y - minY) / 40) * clamp((1560 - y) / 40) * clamp((x - 30) / 40) * clamp((1050 - x) / 40);
+    const vis = front && e > 0;
+    css(p.dot, { left: x - 8, top: y - 8, display: vis ? "block" : "none", opacity: a * e });
+    p.chip.style.display = vis ? "block" : "none";
+    const w = p.chip.offsetWidth, cx = SIDE[k] === "left" ? x - 14 - w : x + 14;
+    css(p.chip, { left: cx, top: y - 50, opacity: a * e });
+    if (vis) { const b = boxOf(p.chip); placed.forEach(o => { if (touch(b, o)) window.OVERLAP = (window.OVERLAP || 0) + 1; }); placed.push(b);
+      if (b.right > 900 && b.bottom > 1100) window.OVERLAP = (window.OVERLAP || 0) + 1; }      // clear of the app's buttons
+  }
+
+  window.setFrame = async function (srcUrl, prevUrl, mix) {
     if (bg.dataset.src !== srcUrl) { bg.src = srcUrl; bg.dataset.src = srcUrl; await bg.decode(); }
+    if (prevUrl && mix < 1) { if (bgp.dataset.src !== prevUrl) { bgp.src = prevUrl; bgp.dataset.src = prevUrl; await bgp.decode(); } bgp.style.opacity = (1 - mix).toFixed(3); }
+    else bgp.style.opacity = "0";
   };
+
+  window.renderAt = function (t, P) {
+    document.documentElement.className = F.look === "dark" ? "dark" : "";
+    t = clamp(t, 0, END - 1e-6); P = P || {};
+    let i = 0; while (i + 1 < SC.length && t >= SC[i + 1].start) i += 1;
+    const S = SC[i], dt = t - S.start;
+    hideAll();
+    segs.forEach((e, k) => { e.style.width = k < i ? "100%" : k === i ? (100 * clamp(dt / S.length)).toFixed(1) + "%" : "0"; });
+    const W = setWords(S, i);
+    W.lines.forEach((ln, k) => { const p = i === 0 ? 1 : easeOut(seg(dt, 0.08 * k, 0.32 + 0.08 * k)); css(ln, { opacity: (0.12 + 0.88 * p).toFixed(3), transform: `translateY(${(22 * (1 - p)).toFixed(1)}px)` }); });
+    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at, at + 0.4));
+      css(ln, { opacity: p.toFixed(3), transform: `translateY(${(14 * (1 - p)).toFixed(1)}px)` }); });
+    smc.style.opacity = W.smalls.length && Math.max(...W.smalls.map(e => +e.style.opacity)) > 0 ? "1" : "0";
+    const placed = [boxOf(hc)];
+    if (W.smalls.length && smc.style.opacity === "1") placed.push(boxOf(sc));
+    (S.pins || []).forEach(([k, at]) => pin(k, P[k], easeOut(seg(dt, at, at + 0.5)), W.bottom + 70, placed));
+    if (TL.length && t >= TL[0].at - 0.5 && !S.year) {
+      css(tcard, { display: "block", opacity: easeOut(seg(t, TL[0].at - 0.5, TL[0].at)) });
+      let acc = 0; const BW = 744;
+      TL.forEach((x, j) => { const w = BW * x.pct / 100, grow = easeOut(seg(t, x.at, x.at + 0.8));
+        const col = x.key === "closed" ? F.colours.central : F.colours[x.key];
+        css(tparts[j], { right: acc, width: Math.max(0, w * grow - 4), background: col });
+        const lw = tlabs[j].offsetWidth;
+        css(tlabs[j], { right: Math.max(0, Math.min(BW - lw, acc + w / 2 - lw / 2)) + 30, opacity: easeOut(seg(t, x.at + 0.4, x.at + 0.9)) });
+        acc += w; });
+      // the last scene: a bracket over the parts that never reach the ocean
+      const B = S.bracket, q = B ? easeOut(seg(dt, B.at, B.at + 0.5)) : 0;
+      tnote.style.opacity = (1 - q).toFixed(3);
+      if (B) { const w0 = BW * TL[0].pct / 100; brkt.textContent = B.text;
+        css(brk, { display: "block", left: 30, width: BW - w0 - 4, opacity: q });
+        css(brkt, { display: "block", left: 30 + (BW - w0) / 2 - brkt.offsetWidth / 2, opacity: q }); }
+      else { brk.style.display = brkt.style.display = "none"; }
+      const L = tlabs.filter(e => +e.style.opacity > 0).map(boxOf);
+      L.forEach((a, m) => L.forEach((b, n) => { if (n > m && touch(a, b, 4)) window.OVERLAP = (window.OVERLAP || 0) + 1; }));
+    }
+    src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
+    return i;
+  };
+
   window.renderStill = function (theme, colours, wallColour) {
     document.documentElement.className = theme === "dark" ? "dark" : "";
+    hideAll(); leg.style.display = "block";
+    hc.innerHTML = ""; ["آبِ رودهای ایران", "به کجا {می‌رود}؟"].forEach(x => marked(el("span", "line", hc), x));
+    sc.innerHTML = ""; el("span", "s", sc, "زمین، به رنگِ جایی که آبش به آن می‌رسد"); smc.style.display = "flex"; smc.style.opacity = "1";
+    src.textContent = "HydroSHEDS (WWF) · SRTM15+ · Sentinel-2 cloudless (EOX) · Natural Earth"; src.style.display = "block";
     segs.forEach((e, k) => { e.style.width = k === 0 ? "62%" : "0"; });
     ORDER.forEach(k => { sw[k].style.background = colours[k]; });
     icon.querySelector("path").setAttribute("fill", wallColour);
-    const top = 262 + hc.offsetHeight + 18;
-    sub.style.top = top + "px";
-    // no text may run out of its card: every line's box (its text's own extent) inside the card's padding box
+    css(head, { top: 262 }); css(smc, { top: 262 + hc.offsetHeight + 18 });
     const inside = (e, card, pad) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = card.getBoundingClientRect();
       return a.left >= b.left + pad - 1 && a.right <= b.right - pad + 1; };
-    const bad = [...leg.querySelectorAll(".it, .wall")].filter(e => !inside(e, leg, 20)).length
-      + [...hc.querySelectorAll(".line")].filter(e => !inside(e, hc, 20)).length;
-    return bad;
+    return [...leg.querySelectorAll(".it, .wall")].filter(e => !inside(e, leg, 20)).length + [...hc.querySelectorAll(".line")].filter(e => !inside(e, hc, 20)).length;
   };
   window.READY = true;
 }

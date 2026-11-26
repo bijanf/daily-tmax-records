@@ -187,6 +187,119 @@ def ground_material(look: str):
     return mat
 
 
+TINT = dict(day=dict(k=0.55, glaze=1.15, line="#5F7383", line_a=0.70, line_dark=0.62, border="#3A2E25", border_a=0.45),
+            dark=dict(k=0.58, glaze=None, line="#9AA3AD", line_a=0.55, line_dark=None, border="#E9E2D6", border_a=0.45))
+
+
+def film_ground_material(look: str):
+    """The film's ground: the untinted picture (base_<look>), and from the data picture (R destination x 40, G the
+    distance to the sink as a share, B the river lines, A Iran's border) each destination's tint behind a front that
+    runs up the rivers from where the water ends: Value 'front_<k>' (0 nothing, 1.12 all of it). The lines are
+    neutral until the front passes, then their destination's colour, darker. Value 'tint' scales every tint (0..1)."""
+    T = TINT[look]
+    mat = bpy.data.materials.new("film_ground")
+    mat.use_nodes = True
+    N = Nodes(mat.node_tree)
+    out = N.n["Material Output"]
+    N.n.remove(N.n["Principled BSDF"])
+    tc = N.new("ShaderNodeTexCoord")
+    pic = N.new("ShaderNodeTexImage", interpolation="Cubic", extension="EXTEND")
+    pic.image = bpy.data.images.load(str(BUILD / P["ground"]["base_" + look]["file"]))
+    dat = N.new("ShaderNodeTexImage", interpolation="Closest", extension="EXTEND")
+    dat.image = bpy.data.images.load(str(BUILD / P["ground"]["data"]["file"]))
+    dat.image.colorspace_settings.name = "Non-Color"
+    dat.image.alpha_mode = "CHANNEL_PACKED"
+    lin_t = N.new("ShaderNodeTexImage", interpolation="Linear", extension="EXTEND")     # the lines and border, smooth
+    lin_t.image = dat.image
+    for t in (pic, dat, lin_t):
+        N.link(tc.outputs["UV"], t.inputs["Vector"])
+    sep = N.new("ShaderNodeSeparateColor"); N.link(dat.outputs["Color"], sep.inputs["Color"])
+    sepl = N.new("ShaderNodeSeparateColor"); N.link(lin_t.outputs["Color"], sepl.inputs["Color"])
+    code = N.math("ROUND", N.math("DIVIDE", N.math("MULTIPLY", sep.outputs["Red"], 255.0), 40.0))
+    share = sep.outputs["Green"]
+    # tint colour and reveal, summed over the destinations (only one is 1 at a pixel)
+    tint_rgb, reveal = None, None
+    for i, k in enumerate(P["dest"]):
+        is_k = N.math("COMPARE", code, float(i + 1))
+        is_k.node.inputs[2].default_value = 0.25                 # the comparison's tolerance
+        front = N.n.new("ShaderNodeValue"); front.name = front.label = f"front_{k}"; front.outputs[0].default_value = 0.0
+        r = N.math("MULTIPLY", is_k, N.math("DIVIDE", N.math("SUBTRACT", front.outputs[0], share), 0.10, clamp=True))
+        reveal = r if reveal is None else N.math("ADD", reveal, r)
+        c = lin(P["colours"][k][0 if look == "day" else 1])
+        rgbn = N.new("ShaderNodeRGB"); rgbn.outputs[0].default_value = c
+        sc = N.new("ShaderNodeMixRGB", blend_type="MULTIPLY", in_Fac=1.0)
+        N.link(rgbn.outputs[0], sc.inputs["Color1"])
+        cv = N.new("ShaderNodeCombineColor"); N.link(is_k, cv.inputs["Red"]); N.link(is_k, cv.inputs["Green"]); N.link(is_k, cv.inputs["Blue"])
+        N.link(cv.outputs["Color"], sc.inputs["Color2"])
+        if tint_rgb is None:
+            tint_rgb = sc.outputs["Color"]
+        else:
+            add = N.new("ShaderNodeMixRGB", blend_type="ADD", in_Fac=1.0)
+            N.link(tint_rgb, add.inputs["Color1"]); N.link(sc.outputs["Color"], add.inputs["Color2"])
+            tint_rgb = add.outputs["Color"]
+    gain = N.n.new("ShaderNodeValue"); gain.name = gain.label = "tint"; gain.outputs[0].default_value = 1.0
+    k = N.math("MULTIPLY", N.math("MULTIPLY", reveal, gain.outputs[0]), T["k"])
+    # the tinting is done in display values (as src/rivers3d.py does for the still the owner saw), then back to light
+    def disp(sock, g):
+        n = N.new("ShaderNodeGamma", in_Gamma=g); N.link(sock, n.inputs["Color"]); return n.outputs["Color"]
+    base = disp(pic.outputs["Color"], 1 / 2.2)
+    tint_rgb = disp(tint_rgb, 1 / 2.2)
+    if look == "day":                                   # a glaze: base x (1 - k) + base x tint x k x 1.15
+        g = N.new("ShaderNodeMixRGB", blend_type="MULTIPLY", in_Fac=1.0)
+        N.link(base, g.inputs["Color1"]); N.link(tint_rgb, g.inputs["Color2"])
+        g2 = N.new("ShaderNodeMixRGB", blend_type="MULTIPLY", in_Fac=1.0); g2.inputs["Color2"].default_value = (T["glaze"],) * 3 + (1,)
+        N.link(g.outputs["Color"], g2.inputs["Color1"])
+        tinted = g2.outputs["Color"]
+    else:                                               # base x (1 - k) + tint x k x (0.35 + 0.65 base)
+        lum = N.new("ShaderNodeRGBToBW"); N.link(base, lum.inputs["Color"])
+        f = N.math("ADD", 0.35, N.math("MULTIPLY", lum.outputs[0], 0.65))
+        g = N.new("ShaderNodeMixRGB", blend_type="MULTIPLY", in_Fac=1.0)
+        N.link(tint_rgb, g.inputs["Color1"])
+        fc = N.new("ShaderNodeCombineColor"); N.link(f, fc.inputs["Red"]); N.link(f, fc.inputs["Green"]); N.link(f, fc.inputs["Blue"])
+        N.link(fc.outputs["Color"], g.inputs["Color2"])
+        tinted = g.outputs["Color"]
+    mix = N.new("ShaderNodeMixRGB", blend_type="MIX")
+    N.link(k, mix.inputs["Fac"]); N.link(base, mix.inputs["Color1"]); N.link(tinted, mix.inputs["Color2"])
+    colour = mix.outputs["Color"]
+    # the river lines: neutral, then the destination's colour (darker) where revealed
+    lc = N.new("ShaderNodeMixRGB", blend_type="MIX")
+    lc.inputs["Color1"].default_value = tuple(int(T["line"][i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1.0,)   # display values
+    if look == "day":
+        dk = N.new("ShaderNodeMixRGB", blend_type="MULTIPLY", in_Fac=1.0); dk.inputs["Color2"].default_value = (T["line_dark"],) * 3 + (1,)
+        N.link(tint_rgb, dk.inputs["Color1"]); line_tint = dk.outputs["Color"]
+    else:
+        lt = N.new("ShaderNodeMixRGB", blend_type="MIX", in_Fac=0.45); lt.inputs["Color2"].default_value = (1, 1, 1, 1)
+        N.link(tint_rgb, lt.inputs["Color1"]); line_tint = lt.outputs["Color"]
+    N.link(N.math("MULTIPLY", reveal, gain.outputs[0]), lc.inputs["Fac"]); N.link(line_tint, lc.inputs["Color2"])
+    la = N.n.new("ShaderNodeValue"); la.name = la.label = "lines"; la.outputs[0].default_value = 1.0
+    lm = N.new("ShaderNodeMixRGB", blend_type="MIX")
+    N.link(N.math("MULTIPLY", N.math("MULTIPLY", sepl.outputs["Blue"], T["line_a"]), la.outputs[0]), lm.inputs["Fac"])
+    N.link(colour, lm.inputs["Color1"]); N.link(lc.outputs["Color"], lm.inputs["Color2"])
+    bm = N.new("ShaderNodeMixRGB", blend_type="MIX")
+    bm.inputs["Color2"].default_value = tuple(int(T["border"][i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1.0,)
+    N.link(N.math("MULTIPLY", lin_t.outputs["Alpha"], T["border_a"]), bm.inputs["Fac"])
+    N.link(lm.outputs["Color"], bm.inputs["Color1"])
+    land = N.new("ShaderNodeBsdfPrincipled", in_Roughness=0.9)
+    land.inputs["Specular IOR Level"].default_value = 0.2
+    N.link(disp(bm.outputs["Color"], 2.2), land.inputs["Base Color"])
+    sepu = N.new("ShaderNodeSeparateXYZ"); N.link(tc.outputs["UV"], sepu.inputs["Vector"])
+    def edge(v):
+        return N.math("MINIMUM", N.math("DIVIDE", v, 0.10, clamp=True), N.math("DIVIDE", N.math("SUBTRACT", 1.0, v), 0.10, clamp=True))
+    keep = N.math("POWER", N.math("MINIMUM", edge(sepu.outputs["X"]), edge(sepu.outputs["Y"])), 1.6)
+    paper = N.new("ShaderNodeEmission", in_Strength=1.0)
+    paper.inputs["Color"].default_value = lin(LOOKS[look]["paper"])
+    fade = N.new("ShaderNodeMixShader")
+    N.link(keep, fade.inputs["Fac"]); N.link(paper.outputs[0], fade.inputs[1]); N.link(land.outputs[0], fade.inputs[2])
+    N.link(fade.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def set_value(name: str, v: float):
+    for m in bpy.data.materials:
+        if m.node_tree and name in m.node_tree.nodes:
+            m.node_tree.nodes[name].outputs[0].default_value = v
+
+
 def wall_material(look: str):
     """The walls: their colour attribute, lit, with a little of their own light so they read in shadow; lighter at the top."""
     mat = bpy.data.materials.new("walls")
@@ -282,8 +395,119 @@ def look_at(cam, ter: Terrain, view):
     cam.data.angle_y = math.radians(fov)
 
 
+# ── the film ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+MAP = [53.7, 31.9, 6050.0, 180.0, 52.0, 33.0]                 # Iran whole, from the south
+# the camera through the film, tied to the scenes: [scene, seconds into it (None: its end), lon, lat (looked at),
+# distance km, azimuth (towards the camera), elevation, vertical fov]
+CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 6.5, 53.6, 31.8, 5900.0, 182.0, 50.0, 33.0],
+       ["caspian", 0.0, 53.3, 31.5, 5650.0, 185.0, 51.0, 33.0], ["closed", 0.0, 53.5, 32.4, 5650.0, 178.0, 53.0, 33.0],
+       ["tally", 0.0, 54.6, 31.8, 5500.0, 176.0, 55.0, 33.0], ["tally", None, *MAP]]
+# when each destination's colour runs up its rivers: (scene, start, end) in seconds into the scene
+FRONTS = dict(gulf=("gulf", 0.4, 3.8), caspian=("caspian", 0.3, 3.3), urmia=("closed", 0.6, 2.6), central=("closed", 2.0, 6.0),
+              east=("closed", 5.6, 7.6), karakum=("closed", 6.4, 8.4))
+GROW = ("hook", 0.3, 3.2)                                      # the walls rise in the hook
+SCALE_KM = 3.5                                                 # wall height km = SCALE_KM x sqrt(flow m3/s)
+
+
+def clock(F):
+    """CAM, FRONTS and GROW in film seconds, from the scenes' starts in film.json."""
+    st = {s["key"]: s for s in F["scenes"]}
+    at = lambda k, dt: st[k]["start"] + (st[k]["length"] if dt is None else dt)
+    cam = [[at(k, dt), *v] for k, dt, *v in CAM]
+    fronts = {d: (at(k, a), at(k, b)) for d, (k, a, b) in FRONTS.items()}
+    return cam, fronts, (at(GROW[0], GROW[1]), at(GROW[0], GROW[2]))
+
+
+def keyed(keys, t: float):
+    K = np.array(keys, float)
+    ts, V = K[:, 0], K[:, 1:]
+    if t <= ts[0]:
+        return V[0]
+    if t >= ts[-1]:
+        return V[-1]
+    i = int(np.searchsorted(ts, t) - 1)
+    def tan(k):
+        if k == 0 or k == len(ts) - 1:
+            return np.zeros(V.shape[1])
+        return (V[k + 1] - V[k - 1]) / (ts[k + 1] - ts[k - 1])
+    h = ts[i + 1] - ts[i]
+    s = (t - ts[i]) / h
+    h00, h10, h01, h11 = 2 * s ** 3 - 3 * s ** 2 + 1, s ** 3 - 2 * s ** 2 + s, -2 * s ** 3 + 3 * s ** 2, s ** 3 - s ** 2
+    return h00 * V[i] + h10 * h * tan(i) + h01 * V[i + 1] + h11 * h * tan(i + 1)
+
+
+def seg(t, a, b):
+    return min(1.0, max(0.0, (t - a) / (b - a)))
+
+
+def ease(p):
+    return p * p * (3 - 2 * p)
+
+
+def project(sc, cam, ter: Terrain, lon: float, lat: float, above_km: float = 0.0):
+    from bpy_extras.object_utils import world_to_camera_view
+    x, y = xy(lon, lat)
+    p = Vector((float(x), float(y), float(ter.zkm(lon, lat)) + above_km))
+    c = world_to_camera_view(sc, cam, p)
+    return [round(c.x * 1080, 1), round((1 - c.y) * 1920, 1), bool(c.z > 0)]
+
+
+def film_main(a):
+    F = json.loads((BUILD / "film.json").read_text(encoding="utf-8"))
+    sc = setup_scene(a.samples)
+    sc.render.resolution_percentage = a.pct
+    sun = world(sc, a.look)
+    aim_sun(sun, 30.0, 250.0)
+    ter = Terrain(a.ve)
+    ter.mesh(film_ground_material(a.look))
+    walls = Walls(ter, wall_material(a.look))
+    q = walls.W["q_nat"].astype(np.float64)                     # placeholder until GloFAS: HydroRIVERS' natural mean
+    h_full = SCALE_KM * np.sqrt(np.maximum(q, 0.0))
+    dcol = np.array([lin(P["colours"][P["dest"][k]][1]) for k in walls.W["dest"]], np.float32)
+    water = np.tile(np.array(lin("#1F5A8C"), np.float32), (len(q), 1))
+    walls.set_colours(water if a.look == "day" else dcol)
+    cam = camera(sc)
+    cam_keys, fronts, grow = clock(F)
+    scenes = {s["key"]: s for s in F["scenes"]}
+    keys = a.scene or [s["key"] for s in F["scenes"]]
+    for key in keys:
+        S = scenes[key]
+        n = round(S["length"] * F["fps"])
+        out = BUILD / ("preview" if a.preview else "frames") / key
+        out.mkdir(parents=True, exist_ok=True)
+        step = a.every
+        for k in range(0, n, step):
+            f = out / f"{k:05d}.jpg"
+            if f.exists() and not a.force:
+                continue
+            t = S["start"] + k / F["fps"]
+            v = keyed(cam_keys, t)
+            look_at(cam, ter, v)
+            for d, (t0, t1) in fronts.items():
+                set_value(f"front_{d}", 1.12 * ease(seg(t, t0, t1)))
+            walls.set_heights(h_full * ease(seg(t, *grow)))
+            pins = {p: project(sc, cam, ter, F["places"][p]["lon"], F["places"][p]["lat"], 2.0) for p, _ in S.get("pins", [])}
+            (out / f"{k:05d}.json").write_text(json.dumps(pins))
+            sc.render.filepath = str(f)
+            bpy.ops.render.render(write_still=True)
+        print(f"scene {key}: {n} frames", flush=True)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--film" in argv:
+        ap = argparse.ArgumentParser()
+        ap.add_argument("--film", action="store_true")
+        ap.add_argument("--look", default="day", choices=list(LOOKS))
+        ap.add_argument("--scene", nargs="*")
+        ap.add_argument("--ve", type=float, default=20.0)
+        ap.add_argument("--samples", type=int, default=32)
+        ap.add_argument("--pct", type=int, default=100)
+        ap.add_argument("--every", type=int, default=1)
+        ap.add_argument("--preview", action="store_true")
+        ap.add_argument("--force", action="store_true")
+        film_main(ap.parse_args(argv))
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("--look", default="day", choices=list(LOOKS))
     ap.add_argument("--still", required=True)
@@ -292,7 +516,8 @@ def main():
     ap.add_argument("--sun", type=float, nargs=2, default=[32.0, 215.0])
     ap.add_argument("--scale", type=float, default=3.5, help="wall km per sqrt(m3/s)")
     ap.add_argument("--qmin", type=float, default=3.0, help="walls only for reaches with at least this flow")
-    ap.add_argument("--walls", default="dest", choices=["dest", "cream", "water"])
+    ap.add_argument("--walls", default="dest", choices=["dest", "cream", "water", "none"])
+    ap.add_argument("--fronts", default=None, help="film ground: front per destination, e.g. gulf=0.5,caspian=1.1")
     ap.add_argument("--samples", type=int, default=32)
     ap.add_argument("--pct", type=int, default=100)
     a = ap.parse_args(argv)
@@ -301,8 +526,16 @@ def main():
     sun = world(sc, a.look)
     aim_sun(sun, *a.sun)
     ter = Terrain(a.ve)
-    ter.mesh(ground_material(a.look))
+    if a.fronts is not None:
+        ter.mesh(film_ground_material(a.look))
+        for kv in filter(None, a.fronts.split(",")):
+            k, v = kv.split("=")
+            set_value(f"front_{k}", float(v))
+    else:
+        ter.mesh(ground_material(a.look))
     walls = Walls(ter, wall_material(a.look))
+    if a.walls == "none":
+        walls.ob.hide_render = True
     q = walls.W["q_nat"].astype(np.float64)
     walls.set_heights(np.where(q >= a.qmin, a.scale * np.sqrt(np.maximum(q, 0.0)), 0.0))
     def bright(h):

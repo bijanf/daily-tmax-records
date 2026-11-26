@@ -159,6 +159,59 @@ def network() -> None:
 
 
 BOX = (43.0, 24.0, 64.5, 40.5)                                # W, S, E, N: Iran and a margin for the 3D (seas, neighbours)
+WALL_KM2 = 500.0                                              # walls only where GloFAS's 0.05 degree network can stand for the river
+
+
+def match() -> None:
+    """Each reach of at least WALL_KM2 upstream to the GloFAS v4 cell (0.05 deg) that stands for it: within 2 cells of the
+    reach's downstream end, the cell whose upstream area (upArea_repaired, JRC LISFLOOD static maps v1.1.1, CC BY 4.0) is
+    nearest HydroRIVERS' UPLAND_SKM on a log scale, accepted within a factor 1.5. Asserted: along every matched pair of
+    reaches the downstream cell's upstream area is not smaller (the cells follow the river down)."""
+    import geopandas as gpd
+    import numpy as np
+    import xarray as xr
+
+    up = xr.open_dataset(DATA / "glofas" / "upArea_iran.nc")["Band1"]
+    lat, lon = up["lat"].values, up["lon"].values
+    A = up.values / 1e6                                         # km2
+    A = np.where(np.isfinite(A), A, 0.0)
+    R = gpd.read_file(DATA / "rivers_iran.gpkg")
+    R = R[(R["UPLAND_SKM"] >= WALL_KM2) & (R["UPLAND_SKM"] < 500_000)].reset_index(drop=True)
+    ends = [list(getattr(g, "geoms", [g]))[-1].coords[-1] for g in R.geometry]
+    ex, ey = np.array([e[0] for e in ends]), np.array([e[1] for e in ends])
+    dlat, dlon = lat[1] - lat[0], lon[1] - lon[0]
+    j0 = np.rint((ey - lat[0]) / dlat).astype(int)
+    i0 = np.rint((ex - lon[0]) / dlon).astype(int)
+    best_j, best_i, best_err = np.full(len(R), -1), np.full(len(R), -1), np.full(len(R), np.inf)
+    for dj in range(-2, 3):
+        for di in range(-2, 3):
+            j, i = np.clip(j0 + dj, 0, len(lat) - 1), np.clip(i0 + di, 0, len(lon) - 1)
+            a = A[j, i]
+            err = np.where(a > 0, np.abs(np.log(np.maximum(a, 1e-9) / R["UPLAND_SKM"].values)), np.inf) + 0.02 * np.hypot(dj, di)
+            better = err < best_err
+            best_err[better], best_j[better], best_i[better] = err[better], j[better], i[better]
+    ok = best_err < np.log(1.5) + 0.06
+    R["gj"], R["gi"] = np.where(ok, best_j, -1), np.where(ok, best_i, -1)
+    R["g_km2"] = np.where(ok, A[best_j, best_i], np.nan)
+    print(f"reaches of at least {WALL_KM2:.0f} km2: {len(R)}; matched {ok.sum()} ({100 * ok.mean():.1f} %); "
+          f"median |log ratio| of the matched {np.median(best_err[ok]):.3f}")
+    for lo_, hi_ in ((500, 2000), (2000, 10000), (10000, 1e9)):
+        m = (R["UPLAND_SKM"] >= lo_) & (R["UPLAND_SKM"] < hi_)
+        print(f"   {lo_:>6.0f}-{hi_:<9.0f} km2: {m.sum():5d} reaches, matched {100 * ok[m].mean():5.1f} %")
+    # downstream pairs: the downstream reach's cell must not drain less
+    idx = {h: k for k, h in enumerate(R["HYRIV_ID"])}
+    bad = tot = 0
+    for k, nd in enumerate(R["NEXT_DOWN"]):
+        if nd in idx and ok[k] and ok[idx[nd]]:
+            tot += 1
+            if R["g_km2"].iloc[idx[nd]] < 0.98 * R["g_km2"].iloc[k]:
+                bad += 1
+    print(f"downstream pairs: {tot}; downstream cell draining less: {bad} ({100 * bad / max(tot, 1):.2f} %)")
+    assert bad / max(tot, 1) < 0.02, "the matched cells do not follow the rivers down"
+    R.drop(columns="geometry").to_csv(DATA / "match.csv", index=False)
+    cells = sorted({(int(j), int(i)) for j, i in zip(R["gj"], R["gi"]) if j >= 0})
+    np.save(DATA / "glofas" / "cells.npy", np.array(cells, np.int32))
+    print("saved", DATA / "match.csv", f"; {len(cells)} distinct cells")
 
 
 def terrain() -> None:
@@ -168,14 +221,86 @@ def terrain() -> None:
     gs.eox(BOX, 0.004, "s2_iran.jpg")                          # EOX Sentinel-2 cloudless 2016 (CC BY 4.0), about 400 m
 
 
+# ── GloFAS v4 (Copernicus Emergency Management Service, EWDS; the CEMS-FLOODS licence is the owner's to accept) ──────────
+GLOFAS = DATA / "glofas"
+NORMAL_YEARS = range(1991, 2021)                              # the WMO normal period
+WY = ("2025-09-23", "2026-09-22")                             # the water year 1404: 1 Mehr 1404 to 31 Shahrivar 1405
+
+
+def ewds():
+    import os
+    import cdsapi
+    key = next(line.split(":", 1)[1].strip() for line in open(os.path.expanduser("~/.cdsapirc")) if line.startswith("key:"))
+    return cdsapi.Client(url="https://ewds.climate.copernicus.eu/api", key=key, quiet=True, retry_max=5, sleep_max=60)
+
+
+def request(year: int, months: list[int], product: str) -> dict:
+    W, S, E, N = BOX
+    return {"system_version": ["version_4_0"], "hydrological_model": ["lisflood"], "product_type": [product],
+            "timespan": ["time_mean"], "variable": ["average_river_discharge_in_the_last_24_hours"],
+            "year": [str(year)], "month": [f"{m:02d}" for m in months], "day": [f"{d:02d}" for d in range(1, 32)],
+            "data_format": "netcdf", "download_format": "unarchived", "area": [N, W, S, E]}
+
+
+def fetch_one(name: str, req: dict, keep_full: bool) -> str:
+    """Download one request, keep the matched cells' daily series (and the full fields if keep_full), delete the raw."""
+    import numpy as np
+    import xarray as xr
+    out = GLOFAS / f"cells_{name}.npz"
+    if out.exists():
+        return f"have {out.name}"
+    raw = GLOFAS / f"raw_{name}.nc"
+    ewds().retrieve("cems-glofas-historical", req, str(raw))
+    ds = xr.open_dataset(raw)
+    v = [k for k in ds.data_vars if ds[k].ndim == 3][0]
+    tn = [d for d in ds[v].dims if d not in ("latitude", "longitude", "lat", "lon")][0]
+    q = ds[v].transpose(tn, ...).values.astype(np.float32)          # time, lat, lon (north to south, as upArea)
+    lat = ds[[c for c in ds.coords if c.startswith("lat")][0]].values
+    if lat[0] < lat[-1]:
+        q = q[:, ::-1]
+    assert q.shape[1:] == (330, 430), q.shape
+    cells = np.load(GLOFAS / "cells.npy")
+    times = ds[tn].values.astype("datetime64[D]")
+    np.savez_compressed(out, time=times, q=q[:, cells[:, 0], cells[:, 1]])
+    if keep_full:
+        np.savez_compressed(GLOFAS / f"full_{name}.npz", time=times, q=q.astype(np.float32))
+    mb = raw.stat().st_size / 1e6
+    ds.close()
+    raw.unlink()
+    return f"saved {out.name}: {len(times)} days, raw was {mb:.0f} MB"
+
+
+def glofas(which: str) -> None:
+    """which: 'probe' (one month, to measure), 'wy' (the water year 1404, full fields kept), 'normal' (1991-2020, cells)."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    GLOFAS.mkdir(exist_ok=True)
+    jobs = []
+    if which == "probe":
+        jobs.append(("probe_2026_08_cons", request(2026, [8], "consolidated"), False))
+        jobs.append(("probe_2026_08_int", request(2026, [8], "intermediate"), False))
+    elif which == "wy":
+        jobs.append(("wy_2025_cons", request(2025, [9, 10, 11, 12], "consolidated"), True))
+        jobs.append(("wy_2026_cons", request(2026, list(range(1, 9)), "consolidated"), True))
+        jobs.append(("wy_2026_int", request(2026, [9], "intermediate"), True))
+    elif which == "normal":
+        jobs += [(f"y{y}", request(y, list(range(1, 13)), "consolidated"), False) for y in NORMAL_YEARS]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        futs = {ex.submit(fetch_one, *j): j[0] for j in jobs}
+        for f in as_completed(futs):
+            print(futs[f], "->", f.result(), flush=True)
+
+
 def main() -> None:
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    if len(sys.argv) > 2 and sys.argv[1] == "glofas":
+        glofas(sys.argv[2])
+        return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", nargs="+", choices=["hydrosheds", "destinations", "network", "terrain"])
+    ap.add_argument("step", nargs="+", choices=["hydrosheds", "destinations", "network", "terrain", "match"])
     a = ap.parse_args()
     for s in a.step:
-        {"hydrosheds": hydrosheds, "destinations": destinations, "network": network, "terrain": terrain}[s]()
+        {"hydrosheds": hydrosheds, "destinations": destinations, "network": network, "terrain": terrain, "match": match}[s]()
 
 
 if __name__ == "__main__":
