@@ -223,7 +223,9 @@ def film_ground_material(look: str):
         is_k = N.math("COMPARE", code, float(i + 1))
         is_k.node.inputs[2].default_value = 0.25                 # the comparison's tolerance
         front = N.n.new("ShaderNodeValue"); front.name = front.label = f"front_{k}"; front.outputs[0].default_value = 0.0
-        r = N.math("MULTIPLY", is_k, N.math("DIVIDE", N.math("SUBTRACT", front.outputs[0], share), 0.10, clamp=True))
+        gk = N.n.new("ShaderNodeValue"); gk.name = gk.label = f"gain_{k}"; gk.outputs[0].default_value = 1.0   # dim a basin
+        r = N.math("MULTIPLY", N.math("MULTIPLY", is_k, N.math("DIVIDE", N.math("SUBTRACT", front.outputs[0], share), 0.10, clamp=True)),
+                   gk.outputs[0])
         reveal = r if reveal is None else N.math("ADD", reveal, r)
         c = lin(P["colours"][k][0 if look == "day" else 1])
         rgbn = N.new("ShaderNodeRGB"); rgbn.outputs[0].default_value = c
@@ -399,14 +401,24 @@ def look_at(cam, ter: Terrain, view):
 MAP = [53.7, 31.9, 6050.0, 180.0, 52.0, 33.0]                 # Iran whole, from the south
 # the camera through the film, tied to the scenes: [scene, seconds into it (None: its end), lon, lat (looked at),
 # distance km, azimuth (towards the camera), elevation, vertical fov]
-CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 6.5, 53.6, 31.8, 5900.0, 182.0, 50.0, 33.0],
+CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 7.0, 53.6, 31.8, 5900.0, 182.0, 50.0, 33.0],
        ["caspian", 0.0, 53.3, 31.5, 5650.0, 185.0, 51.0, 33.0], ["closed", 0.0, 53.5, 32.4, 5650.0, 178.0, 53.0, 33.0],
-       ["tally", 0.0, 54.6, 31.8, 5500.0, 176.0, 55.0, 33.0], ["tally", None, *MAP]]
+       ["tally", 0.0, 54.6, 31.8, 5500.0, 176.0, 55.0, 33.0], ["tally", None, *MAP],
+       ["water", 2.0, 50.6, 31.0, 4700.0, 196.0, 44.0, 33.0], ["water", None, 50.4, 30.8, 4500.0, 200.0, 42.0, 33.0],
+       ["end", 3.0, *MAP], ["end", None, 53.7, 31.9, 6150.0, 178.0, 53.0, 33.0]]
+# the water scene: every basin but the Gulf's dims (gain 1 -> DIM), and comes back in the end scene
+DIM, DIM_AT = 0.3, (("water", 1.0, 2.2), ("end", 0.2, 1.4))
 # when each destination's colour runs up its rivers: (scene, start, end) in seconds into the scene
 FRONTS = dict(gulf=("gulf", 0.4, 3.8), caspian=("caspian", 0.3, 3.3), urmia=("closed", 0.6, 2.6), central=("closed", 2.0, 6.0),
               east=("closed", 5.6, 7.6), karakum=("closed", 6.4, 8.4))
 GROW = ("hook", 0.3, 3.2)                                      # the walls rise in the hook
-SCALE_KM = 3.5                                                 # wall height km = SCALE_KM x sqrt(flow m3/s)
+WALL_K, WALL_P = 0.14, 0.6                                     # wall height km = WALL_K x (Iran's land upstream, km2) ^ WALL_P
+
+
+def wall_height(walls) -> np.ndarray:
+    """No modelled flow (GloFAS v4 failed the dry-reach test): the height grows with the area of Iran's land whose water
+    passes through the reach (500 km2 -> about 6 km, 66,000 km2 -> about 110 km; the map is about 1,900 km wide)."""
+    return WALL_K * np.power(walls.W["iran_up"].astype(np.float64), WALL_P)
 
 
 def clock(F):
@@ -415,7 +427,8 @@ def clock(F):
     at = lambda k, dt: st[k]["start"] + (st[k]["length"] if dt is None else dt)
     cam = [[at(k, dt), *v] for k, dt, *v in CAM]
     fronts = {d: (at(k, a), at(k, b)) for d, (k, a, b) in FRONTS.items()}
-    return cam, fronts, (at(GROW[0], GROW[1]), at(GROW[0], GROW[2]))
+    dims = [(at(k, a), at(k, b)) for k, a, b in DIM_AT]
+    return cam, fronts, (at(GROW[0], GROW[1]), at(GROW[0], GROW[2])), dims
 
 
 def keyed(keys, t: float):
@@ -461,19 +474,19 @@ def film_main(a):
     ter = Terrain(a.ve)
     ter.mesh(film_ground_material(a.look))
     walls = Walls(ter, wall_material(a.look))
-    q = walls.W["q_nat"].astype(np.float64)                     # placeholder until GloFAS: HydroRIVERS' natural mean
-    h_full = SCALE_KM * np.sqrt(np.maximum(q, 0.0))
+    h_full = wall_height(walls)
+    gulf_wall = walls.W["dest"] == P["dest"].index("gulf")
     dcol = np.array([lin(P["colours"][P["dest"][k]][1]) for k in walls.W["dest"]], np.float32)
-    water = np.tile(np.array(lin("#1F5A8C"), np.float32), (len(q), 1))
+    water = np.tile(np.array(lin("#1F5A8C"), np.float32), (len(h_full), 1))
     walls.set_colours(water if a.look == "day" else dcol)
     cam = camera(sc)
-    cam_keys, fronts, grow = clock(F)
+    cam_keys, fronts, grow, dims = clock(F)
     scenes = {s["key"]: s for s in F["scenes"]}
     keys = a.scene or [s["key"] for s in F["scenes"]]
     for key in keys:
         S = scenes[key]
         n = round(S["length"] * F["fps"])
-        out = BUILD / ("preview" if a.preview else "frames") / key
+        out = BUILD / ("preview" if a.preview else f"frames_{a.look}") / key
         out.mkdir(parents=True, exist_ok=True)
         step = a.every
         for k in range(0, n, step):
@@ -485,7 +498,13 @@ def film_main(a):
             look_at(cam, ter, v)
             for d, (t0, t1) in fronts.items():
                 set_value(f"front_{d}", 1.12 * ease(seg(t, t0, t1)))
-            walls.set_heights(h_full * ease(seg(t, *grow)))
+            down, up = dims
+            g = 1.0 - (1.0 - DIM) * (ease(seg(t, *down)) - ease(seg(t, *up)))
+            for d in P["dest"]:
+                set_value(f"gain_{d}", 1.0 if d == "gulf" else g)
+            # the water scene: the walls outside the Gulf's basin sink to a third, so its rivers carry the line
+            sink = 1.0 - 0.67 * (1.0 - g) / (1.0 - DIM)
+            walls.set_heights(h_full * ease(seg(t, *grow)) * np.where(gulf_wall, 1.0, sink))
             pins = {p: project(sc, cam, ter, F["places"][p]["lon"], F["places"][p]["lat"], 2.0) for p, _ in S.get("pins", [])}
             (out / f"{k:05d}.json").write_text(json.dumps(pins))
             sc.render.filepath = str(f)
@@ -536,8 +555,7 @@ def main():
     walls = Walls(ter, wall_material(a.look))
     if a.walls == "none":
         walls.ob.hide_render = True
-    q = walls.W["q_nat"].astype(np.float64)
-    walls.set_heights(np.where(q >= a.qmin, a.scale * np.sqrt(np.maximum(q, 0.0)), 0.0))
+    walls.set_heights(wall_height(walls))
     def bright(h):
         if a.walls == "cream":
             return lin("#FBF6EC")

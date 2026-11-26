@@ -158,6 +158,45 @@ def network() -> None:
     print("saved", DATA / "rivers_iran.gpkg", len(R), R.groupby("dest").size().to_dict())
 
 
+def iranup() -> None:
+    """The walls' height without any claim about water: for every reach, the area of IRAN's land whose water passes
+    through it (HydroRIVERS' own catchment of the reach, CATCH_SKM, times the share of its level-12 unit inside Iran,
+    accumulated down the network). GloFAS v4 failed the dry-reach test on 26 Nov 2026 (26 m3/s in the Zayandeh Rud at
+    Isfahan and 249 m3/s in the Helmand at Iran's border, 1997-2020; src/rivers_checks/glofas_points.py), so the reel
+    draws no modelled flow. Written to rivers_iran.gpkg as IRAN_UP (km2)."""
+    import geopandas as gpd
+    import numpy as np
+    import pandas as pd
+
+    R = gpd.read_file(DATA / "hydrorivers.gpkg", ignore_geometry=True)[["HYRIV_ID", "NEXT_DOWN", "UPLAND_SKM", "CATCH_SKM", "HYBAS_L12"]]
+    U = gpd.read_file(DATA / "hybas12.gpkg", ignore_geometry=True)[["HYBAS_ID", "SUB_AREA"]]
+    I = gpd.read_file(DATA / "hybas12_iran.gpkg", ignore_geometry=True)[["HYBAS_ID", "in_km2"]]
+    U = U.merge(I, on="HYBAS_ID", how="left").fillna({"in_km2": 0.0})
+    U["frac"] = np.clip(U["in_km2"] / U["SUB_AREA"], 0, 1)
+    R = R.merge(U[["HYBAS_ID", "frac"]], left_on="HYBAS_L12", right_on="HYBAS_ID", how="left").fillna({"frac": 0.0})
+    local = (R["CATCH_SKM"] * R["frac"]).values
+    order = np.argsort(R["UPLAND_SKM"].values, kind="stable")
+    pos = pd.Series(np.arange(len(R)), index=R["HYRIV_ID"].values)
+    nxt = pos.reindex(R["NEXT_DOWN"].values).values                # NaN: the river leaves the box or ends
+    acc = local.copy()
+    for r in order:
+        n = nxt[r]
+        if n == n:
+            acc[int(n)] += acc[r]
+    ends = np.isnan(nxt)
+    print(f"Iran's land in reach catchments: {local.sum():,.0f} km2; arriving at the network's ends: {acc[ends].sum():,.0f} km2")
+    assert abs(acc[ends].sum() - local.sum()) < 1.0, "the accumulation lost land"
+    assert 1_560_000 < local.sum() < 1_640_000, "the reaches' catchments do not cover Iran"
+    up = pd.Series(acc, index=R["HYRIV_ID"].values)
+    G = gpd.read_file(DATA / "rivers_iran.gpkg")
+    G["IRAN_UP"] = up.reindex(G["HYRIV_ID"].values).values
+    assert G["IRAN_UP"].notna().all()
+    G.to_file(DATA / "rivers_iran.gpkg", driver="GPKG")
+    big = G.sort_values("IRAN_UP", ascending=False).drop_duplicates("MAIN_RIV").head(12)
+    print(big[["HYRIV_ID", "UPLAND_SKM", "IRAN_UP", "dest"]].round(0).to_string(index=False))
+    print("saved IRAN_UP in", DATA / "rivers_iran.gpkg")
+
+
 BOX = (43.0, 24.0, 64.5, 40.5)                                # W, S, E, N: Iran and a margin for the 3D (seas, neighbours)
 WALL_KM2 = 500.0                                              # walls only where GloFAS's 0.05 degree network can stand for the river
 
@@ -256,10 +295,21 @@ def fetch_one(name: str, req: dict, keep_full: bool) -> str:
     tn = [d for d in ds[v].dims if d not in ("latitude", "longitude", "lat", "lon")][0]
     q = ds[v].transpose(tn, ...).values.astype(np.float32)          # time, lat, lon (north to south, as upArea)
     lat = ds[[c for c in ds.coords if c.startswith("lat")][0]].values
+    lon = ds[[c for c in ds.coords if c.startswith("lon")][0]].values
     if lat[0] < lat[-1]:
-        q = q[:, ::-1]
+        q, lat = q[:, ::-1], lat[::-1]
     assert q.shape[1:] == (330, 430), q.shape
+    # the grid must be the static maps' grid, cell for cell (Open-Meteo's copy of GloFAS sits one cell west of it):
+    # the same centres, and the big matched cells carrying more water than every neighbour
+    up = xr.open_dataset(GLOFAS / "upArea_iran.nc")["Band1"]
+    assert np.allclose(lat, up["lat"].values, atol=1e-4) and np.allclose(lon, up["lon"].values, atol=1e-4), "grid differs"
     cells = np.load(GLOFAS / "cells.npy")
+    mean = np.nanmean(q, axis=0)
+    A = np.nan_to_num(up.values)
+    big = [(j, i) for j, i in cells if A[j, i] > 2e9 and 0 < j < 329 and 0 < i < 429]
+    ok = sum(mean[j, i] >= np.nanmax(np.where(np.eye(3, dtype=bool)[1][:, None] & np.eye(3, dtype=bool)[1][None, :], -1,
+                                               mean[j - 1:j + 2, i - 1:i + 2])) * 0.95 for j, i in big)
+    assert ok >= 0.9 * len(big), f"only {ok} of {len(big)} big river cells carry more than their neighbours: grid shifted?"
     times = ds[tn].values.astype("datetime64[D]")
     np.savez_compressed(out, time=times, q=q[:, cells[:, 0], cells[:, 1]])
     if keep_full:
@@ -297,10 +347,10 @@ def main() -> None:
         glofas(sys.argv[2])
         return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", nargs="+", choices=["hydrosheds", "destinations", "network", "terrain", "match"])
+    ap.add_argument("step", nargs="+", choices=["hydrosheds", "destinations", "network", "terrain", "match", "iranup"])
     a = ap.parse_args()
     for s in a.step:
-        {"hydrosheds": hydrosheds, "destinations": destinations, "network": network, "terrain": terrain, "match": match}[s]()
+        {"hydrosheds": hydrosheds, "destinations": destinations, "network": network, "terrain": terrain, "match": match, "iranup": iranup}[s]()
 
 
 if __name__ == "__main__":

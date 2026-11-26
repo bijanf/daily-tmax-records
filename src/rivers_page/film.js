@@ -47,12 +47,14 @@ async function main() {
   // the tally card: one bar of Iran's land, split by where its water ends; each part comes in with its scene
   const TL = F && F.tally ? F.tally : [];
   const tcard = el("div", "tally", stage), tbar = el("div", "tbar", tcard), tparts = [], tlabs = [];
-  TL.forEach(x => { tparts.push(el("i", null, tbar)); const l = el("div", "tl", tcard); el("b", "num", l, fa(x.pct) + "٪"); el("span", null, l, x.name); tlabs.push(l); });
+  const tnums = [];
+  TL.forEach(x => { tparts.push(el("i", null, tbar)); const l = el("div", "tl", tcard); tnums.push(el("b", "num", l, fa(x.pct) + "٪")); el("span", null, l, x.name); tlabs.push(l); });
   const tnote = el("div", "tnote", tcard, "خاکِ ایران، به جایی که آبش می‌رسد");
   const brk = el("div", "brk", tcard), brkt = el("div", "brkt", tcard, "");
+  const chips = [0, 1].map(() => el("div", "chip", stage, ""));
 
   await document.fonts.ready;
-  const hideAll = () => { [leg, tcard].forEach(e => { e.style.display = "none"; });
+  const hideAll = () => { [leg, tcard, ...chips].forEach(e => { e.style.display = "none"; });
     Object.values(pins).forEach(P => { P.chip.style.display = P.dot.style.display = "none"; }); };
 
   function setWords(s, i) {
@@ -61,6 +63,12 @@ async function main() {
       hc.dataset.k = k; hc.innerHTML = ""; s.title.split(" // ").forEach(x => marked(el("span", "line", hc), x));
       sc.innerHTML = ""; (s.small ? s.small.split(" // ") : []).forEach(x => el("span", "s", sc, x));
       smc.style.display = s.small ? "flex" : "none";
+      // long lines get smaller until they fit the 828 px column (headline 64 -> 46 px, small lines 38 -> 28 px)
+      const ls = [...hc.children]; let hf = 64; ls.forEach(e => { e.style.fontSize = ""; e.style.lineHeight = ""; });
+      while (hf > 46 && Math.max(...ls.map(e => e.scrollWidth)) > 768) { hf -= 1; ls.forEach(e => { e.style.fontSize = hf + "px"; e.style.lineHeight = Math.round(hf * 1.4) + "px"; }); }
+      const ss = [...sc.children]; let fs = 38; ss.forEach(e => { e.style.fontSize = ""; e.style.lineHeight = ""; });
+      while (fs > 28 && ss.length && Math.max(...ss.map(e => e.scrollWidth)) > 776) { fs -= 1; ss.forEach(e => { e.style.fontSize = fs + "px"; e.style.lineHeight = Math.round(fs * 1.47) + "px"; }); }
+      if (ss.length && Math.max(...ss.map(e => e.scrollWidth)) > 776) window.OVERLAP = (window.OVERLAP || 0) + 1;   // still too long
     }
     css(head, { top: 262 }); css(smc, { top: 262 + hc.offsetHeight + 18 });
     return { lines: [...hc.children], smalls: [...sc.children], bottom: 262 + hc.offsetHeight + 18 + (s.small ? smc.offsetHeight : 0) };
@@ -86,7 +94,7 @@ async function main() {
   };
 
   window.renderAt = function (t, P) {
-    document.documentElement.className = F.look === "dark" ? "dark" : "";
+    document.documentElement.className = (window.LOOK || F.look) === "dark" ? "dark" : "";
     t = clamp(t, 0, END - 1e-6); P = P || {};
     let i = 0; while (i + 1 < SC.length && t >= SC[i + 1].start) i += 1;
     const S = SC[i], dt = t - S.start;
@@ -100,18 +108,25 @@ async function main() {
     const placed = [boxOf(hc)];
     if (W.smalls.length && smc.style.opacity === "1") placed.push(boxOf(sc));
     (S.pins || []).forEach(([k, at]) => pin(k, P[k], easeOut(seg(dt, at, at + 0.5)), W.bottom + 70, placed));
-    if (TL.length && t >= TL[0].at - 0.5 && !S.year) {
+    // chips: the hook's note on what the walls are, low on the page where the bar will later stand
+    (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)); const e = chips[j]; e.textContent = c.text;
+      css(e, { display: a > 0 ? "block" : "none", opacity: a, top: 1430 + 66 * j }); css(e, { left: 984 - e.offsetWidth }); });
+    if (TL.length && t >= TL[0].at - 0.5 && S.key !== "end") {
       css(tcard, { display: "block", opacity: easeOut(seg(t, TL[0].at - 0.5, TL[0].at)) });
+      // the water scene turns the land's bar into the water's (AQUASTAT): widths and numbers move together
+      const M = S.morph, m = M ? easeOut(seg(dt, M.at, M.at + 1.4)) : 0;
       let acc = 0; const BW = 744;
-      TL.forEach((x, j) => { const w = BW * x.pct / 100, grow = easeOut(seg(t, x.at, x.at + 0.8));
-        const col = x.key === "closed" ? F.colours.central : F.colours[x.key];
+      TL.forEach((x, j) => { const pct = x.pct + (x.wpct - x.pct) * m, w = BW * pct / 100, grow = easeOut(seg(t, x.at, x.at + 0.8));
+        const pal = F.palette[window.LOOK || F.look], col = x.key === "closed" ? pal.central : pal[x.key];
         css(tparts[j], { right: acc, width: Math.max(0, w * grow - 4), background: col });
+        tnums[j].textContent = fa(Math.round(pct)) + "٪";
         const lw = tlabs[j].offsetWidth;
         css(tlabs[j], { right: Math.max(0, Math.min(BW - lw, acc + w / 2 - lw / 2)) + 30, opacity: easeOut(seg(t, x.at + 0.4, x.at + 0.9)) });
         acc += w; });
-      // the last scene: a bracket over the parts that never reach the ocean
+      tnote.textContent = M && m > 0.5 ? M.header : "خاکِ ایران، به جایی که آبش می‌رسد";
+      // the tally scene: a bracket over the parts that never reach the ocean
       const B = S.bracket, q = B ? easeOut(seg(dt, B.at, B.at + 0.5)) : 0;
-      tnote.style.opacity = (1 - q).toFixed(3);
+      tnote.style.opacity = (M ? Math.abs(2 * m - 1) : 1 - q).toFixed(3);
       if (B) { const w0 = BW * TL[0].pct / 100; brkt.textContent = B.text;
         css(brk, { display: "block", left: 30, width: BW - w0 - 4, opacity: q });
         css(brkt, { display: "block", left: 30 + (BW - w0) / 2 - brkt.offsetWidth / 2, opacity: q }); }

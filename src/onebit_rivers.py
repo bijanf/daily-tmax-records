@@ -96,17 +96,18 @@ def composite(page, film: dict, key: str, src: str, every: int, out: Path) -> in
     return len(ks)
 
 
-def film(preview: bool, keys: list[str] | None) -> None:
+def film(preview: bool, keys: list[str] | None, look: str = "day") -> None:
     import shutil
     film = json.loads((BUILD / "film.json").read_text(encoding="utf-8"))
     srv = base.serve()
     from playwright.sync_api import sync_playwright
-    src, every = ("preview", 5) if preview else ("frames", 1)
-    parts_dir = BUILD / ("parts_preview" if preview else "parts")
+    src, every = ("preview", 5) if preview else (f"frames_{look}", 1)
+    parts_dir = BUILD / ("parts_preview" if preview else f"parts_{look}")
     parts_dir.mkdir(parents=True, exist_ok=True)
     keys = keys or [s["key"] for s in film["scenes"]]
     with sync_playwright() as pw:
         browser, page = open_page(pw, srv.server_address[1])
+        page.evaluate(f"window.LOOK = '{look}'")
         for key in keys:
             tmp = BUILD / "comp" / key
             n = composite(page, film, key, src, every, tmp)
@@ -118,7 +119,7 @@ def film(preview: bool, keys: list[str] | None) -> None:
     lst = parts_dir / "list.txt"
     lst.write_text("".join(f"file '{p}'\n" for p in parts))
     import subprocess
-    out = BUILD / ("preview.mp4" if preview else "silent.mp4")
+    out = BUILD / ("preview.mp4" if preview else f"silent_{look}.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out)], check=True)
     print("saved", out)
 
@@ -129,11 +130,12 @@ def main() -> None:
     ap.add_argument("--preview", action="store_true", help="the preview frames (every 5th, 5 frames a second)")
     ap.add_argument("--film", action="store_true")
     ap.add_argument("--scenes", nargs="*")
+    ap.add_argument("--look", default="day", choices=["day", "dark"])
     a = ap.parse_args()
     if a.looks:
         looks()
     if a.preview or a.film:
-        film(a.preview, a.scenes)
+        film(a.preview, a.scenes, a.look)
 
 
 if __name__ == "__main__":

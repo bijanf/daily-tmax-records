@@ -9,8 +9,8 @@ Units are km on a flat map (x east, y north; longitude scaled at 32.25 N), heigh
                            water ends (HydroBASINS level 12 sinks, src/get_rivers.py), the neighbours faded, the seas
                            flat, every HydroRIVERS reach over 100 km2 of upstream area drawn in its destination's colour
     walls.npz              the reaches drawn as walls: points (lon, lat), the reach of each point, the destination of each
-                           reach, and a height per reach (for the look stills: HydroRIVERS' long-term natural discharge,
-                           WaterGAP 1971-2000; the film takes GloFAS v4's day by day)
+                           reach, and its height: the area of IRAN's land whose water passes through the reach
+                           (src/get_rivers.py iranup; no modelled flow: GloFAS v4 failed the dry-reach test, 26 Nov 2026)
 
     python -I src/rivers3d.py          # outputs/onebit/rivers
 """
@@ -193,18 +193,15 @@ def ground() -> dict:
     return out
 
 
+WALL_IRAN_KM2 = 500.0                                            # walls where at least this much of Iran drains through
+
+
 def walls() -> dict:
-    """The reaches drawn as walls: every reach of at least 500 km2 upstream that src/get_rivers.py matched to a GloFAS
-    cell (data/rivers/match.csv); its cell index goes with it."""
+    """The reaches drawn as walls: every reach through which at least WALL_IRAN_KM2 of Iran's land drains (IRAN_UP,
+    src/get_rivers.py iranup), the Shatt al-Arab left out (its water is the Tigris' and the Euphrates')."""
     import geopandas as gpd
-    import pandas as pd
     R = gpd.read_file(DATA / "rivers_iran.gpkg")
-    M = pd.read_csv(DATA / "match.csv")[["HYRIV_ID", "gj", "gi"]]
-    R = R.merge(M, on="HYRIV_ID", how="inner")
-    R = R[(R["gj"] >= 0) & (R["UPLAND_SKM"] < SHATT_KM2)].reset_index(drop=True)
-    cells = np.load(DATA / "glofas" / "cells.npy")
-    cid = {(int(j), int(i)): k for k, (j, i) in enumerate(cells)}
-    R["cell"] = [cid[(int(j), int(i))] for j, i in zip(R["gj"], R["gi"])]
+    R = R[(R["IRAN_UP"] >= WALL_IRAN_KM2) & (R["UPLAND_SKM"] < SHATT_KM2)].reset_index(drop=True)
     pts, rid = [], []
     for i, g in enumerate(R.geometry):
         for part in getattr(g, "geoms", [g]):
@@ -221,8 +218,8 @@ def walls() -> dict:
         start[k] = True
         k += len(c)
     np.savez_compressed(BUILD / "walls.npz", lonlat=P, reach=I, start=start, hyriv=R["HYRIV_ID"].values.astype(np.int64),
-                        dest=np.array([DEST.index(x) for x in R["dest"]], np.int8), cell=R["cell"].values.astype(np.int32),
-                        q_nat=R["DIS_AV_CMS"].values.astype(np.float32), upland=R["UPLAND_SKM"].values.astype(np.float32))
+                        dest=np.array([DEST.index(x) for x in R["dest"]], np.int8),
+                        iran_up=R["IRAN_UP"].values.astype(np.float32), upland=R["UPLAND_SKM"].values.astype(np.float32))
     print("walls:", len(R), "reaches,", len(P), "points")
     return dict(file="walls.npz", reaches=int(len(R)), points=int(len(P)))
 
@@ -315,45 +312,86 @@ def reading(sc: list[dict], pl: dict) -> None:
         half = sum(words(c["text"]) for c in s.get("chips", [])) + sum(words(pl[p]["name"]) for p, _ in s.get("pins", []))
         half += sum(words(x) for x in s.get("card_words", []))
         need = 1.0 + (full + 0.5 * half) / 2.5
-        last = max([0.0] + list(s.get("small_at", [])) + [c["at"] for c in s.get("chips", [])] + [a for _, a in s.get("pins", [])]
+        last = max([0.0] + list(s.get("small_at", [])) + [c["at"] for c in s.get("chips", [])] + [a for _, a in s.get("pins", [])] + ([s["morph"]["at"]] if "morph" in s else [])
                    + [a for _, a in s.get("bar", [])] + ([s["bracket"]["at"]] if "bracket" in s else []))
         s["reading"] = dict(words=full + 0.5 * half, need=round(need, 2), last=last)
         assert s["length"] >= need - 1e-9, (s["key"], s["length"], need)
         assert s["length"] >= last + 3.0 - 1e-9, (s["key"], s["length"], last)
 
 
+# FAO AQUASTAT, Iran country profile 2008 (read in the PDF, 26 Nov 2026), Table 3 "Water resources in major basins",
+# percentage of the country's area / of its renewable water resources: Khazar 10/15, Persian Gulf and Gulf of Oman 25/46,
+# Lake Oroomieh 3/5, Markazi 52/29, Hamoon 7/2, Sarakhs 3/3; its text: "All these basins, except the Persian Gulf and the
+# Gulf of Oman basin, are interior basins. Almost half of the country's renewable water resources are located in the
+# Persian Gulf and the Gulf of Oman basin, which only covers one fourth of the country (Table 3). On the other hand the
+# Markazi basin, covering over half of the country, has less than one third of the total renewable water resources."
+# Cross-check (not on screen): the national 45-year water balance to 1389-90 (Majlis Research Center via Donya-e-Eqtesad,
+# 21 Jun 2023) gives the Gulf basin 56,929 of 109,877 million m3 (52 %) and the Central Plateau 22,290 (20 %).
+AQUASTAT = dict(caspian=(10, 15), gulf=(25, 46), urmia=(3, 5), central=(52, 29), east=(7, 2), karakum=(3, 3))
+SOURCES_BASINS = "HydroBASINS (WWF) · FAO (AQUASTAT 2008; 1997)"
+
+
+def water_shares(sh: dict) -> dict:
+    """The renewable water of the three destinations of the bar (AQUASTAT 2008), asserted against its land shares."""
+    assert sum(w for _, w in AQUASTAT.values()) == 100 and sum(a for a, _ in AQUASTAT.values()) == 100
+    for k, (area, _) in AQUASTAT.items():
+        assert abs(area - 100 * sh[k]["share"]) <= 2.0, (k, area, sh[k]["share"])   # its areas agree with ours within 2 points
+    closed = sum(AQUASTAT[k][1] for k in ("urmia", "central", "east", "karakum"))
+    out = dict(gulf=AQUASTAT["gulf"][1], caspian=AQUASTAT["caspian"][1], closed=closed, central=AQUASTAT["central"][1])
+    assert out["gulf"] + out["caspian"] + out["closed"] == 100
+    assert 40 <= out["gulf"] <= 55 and out["central"] < 100 / 3            # «نزدیکِ نیمی» and «کمتر از یک‌سوم»
+    return out
+
+
 def scenes(sh: dict) -> list[dict]:
     p = lambda k: fa(sh[k]["pct"])
+    ws = water_shares(sh)
     return [
-        dict(key="hook", length=7.0, title="آبِ رودهای ایران // به کجا {می‌رود}؟",
+        dict(key="hook", length=9.0, title="آبِ رودهای ایران // به کجا {می‌رود}؟",
              small="زمین، به رنگِ جایی که آبش به آن می‌رسد", small_at=[2.4],
+             chips=[dict(text="بلندیِ هر دیواره: وسعتِ آبریزِ رود در ایران", at=4.0)],
              sources="HydroSHEDS (WWF) · SRTM15+ · Sentinel-2 cloudless (EOX)"),
         dict(key="gulf", length=9.5, title="فقط {یک‌چهارمِ} ایران // به اقیانوس راه دارد",
              small=f"خلیج فارس و دریای عمان: {p('gulf')}٪ خاکِ ایران", small_at=[2.6], bar=[("gulf", 2.8)],
              card_words=["خاکِ ایران، به جایی که آبش می‌رسد", "اقیانوس", p("gulf")],
-             pins=[("gulf", 0.8), ("oman", 1.2)], sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+             pins=[("gulf", 0.8), ("oman", 1.2)], sources=SOURCES_BASINS),
         dict(key="caspian", length=8.5, title="خزر هم {دریاچه} است",
              small=f"{p('caspian')}٪ خاکِ ایران به خزر می‌ریزد // و خزر به هیچ اقیانوسی راه ندارد", small_at=[1.6, 3.6],
              bar=[("caspian", 1.8)], card_words=["خزر", p("caspian")],
-             pins=[("caspian", 0.6)], sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
-        dict(key="closed", length=11.0, title=f"آبِ {{{p('closed')}٪}} ایران // به هیچ دریایی نمی‌رسد",
+             pins=[("caspian", 0.6)], sources=SOURCES_BASINS),
+        # «خاکِ» (land), never «آبِ ۶۳٪ ایران»: that reads as 63 % of Iran's water (the Gulf basin carries most of it)
+        dict(key="closed", length=11.0, title=f"{{{p('closed')}٪}} خاکِ ایران // آبش به هیچ دریایی نمی‌رسد",
              small="به دریاچه‌های نمک و کویرها می‌رسد", small_at=[2.0], bar=[("closed", 2.4)],
              card_words=["کویرها و دریاچه‌های بسته", p("closed")],
              pins=[("urmia", 1.0), ("namak", 2.6), ("gavkhouni", 3.2), ("bakhtegan", 3.8), ("kavir", 4.4), ("lut", 5.0),
                    ("jazmurian", 5.6), ("hamun", 6.4), ("karakum", 7.0)],
-             sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+             sources=SOURCES_BASINS),
         dict(key="tally", length=6.0, title=f"{{سه‌چهارمِ}} ایران // راهی به اقیانوس ندارد",
              small=None, small_at=[], bracket=dict(at=1.0, text=f"{fa(sh['no_ocean']['pct'])}٪ بی‌راه به اقیانوس"),
              card_words=[f"{fa(sh['no_ocean']['pct'])}٪ بی‌راه به اقیانوس"],
-             sources="HydroBASINS (WWF) · Iran's Ministry of Energy (FAO AQUASTAT)"),
+             sources=SOURCES_BASINS),
+        # FAO's own sentence: "Almost half of the country's renewable water resources are located in the Persian Gulf and
+        # the Gulf of Oman basin, which only covers one fourth of the country"; "the Markazi basin, covering over half of
+        # the country, has less than one third"
+        dict(key="water", length=9.5, title="اما {نزدیکِ نیمی} از آبِ ایران // در همین یک‌چهارم است",
+             small="فلاتِ مرکزی: نیمی از خاک، کمتر از یک‌سومِ آب", small_at=[3.2],
+             morph=dict(at=1.2, header="آبِ تجدیدپذیرِ ایران"),
+             card_words=["آبِ تجدیدپذیرِ ایران", fa(ws["gulf"]), fa(ws["caspian"]), fa(ws["closed"])],
+             sources="FAO AQUASTAT 2008 (renewable water, long-term)"),
+        dict(key="end", length=9.0, title="اگر می‌خواهید ادامه بدهم، // {با بازنشر انگیزه بدهید}",
+             small="برای کسی بفرستید که فکر می‌کند همهٔ رودها به دریا می‌ریزند", small_at=[2.0], sources=""),
     ]
 
 
 def tally(sh: dict) -> list[dict]:
-    """The bar of Iran's land under the basin scenes; each part comes in with its scene (bar: [(key, at)])."""
-    out = [dict(key="gulf", pct=sh["gulf"]["pct"], name="اقیانوس"), dict(key="caspian", pct=sh["caspian"]["pct"], name="خزر"),
-           dict(key="closed", pct=sh["closed"]["pct"], name="کویرها و دریاچه‌های بسته")]
+    """The bar under the basin scenes: Iran's land by where its water ends, each part coming in with its scene (bar:
+    [(key, at)]); the water scene turns it into the renewable water of the same parts (wpct, AQUASTAT 2008)."""
+    ws = water_shares(sh)
+    out = [dict(key="gulf", pct=sh["gulf"]["pct"], wpct=ws["gulf"], name="اقیانوس"),
+           dict(key="caspian", pct=sh["caspian"]["pct"], wpct=ws["caspian"], name="خزر"),
+           dict(key="closed", pct=sh["closed"]["pct"], wpct=ws["closed"], name="کویرها و دریاچه‌های بسته")]
     assert sum(x["pct"] for x in out) == 100 and out[1]["pct"] + out[2]["pct"] == sh["no_ocean"]["pct"]
+    assert sum(x["wpct"] for x in out) == 100
     return out
 
 
@@ -372,7 +410,7 @@ def film() -> dict:
     for x in tl:                                                  # each part's film time
         s = next(s for s in sc if any(k == x["key"] for k, _ in s.get("bar", [])))
         x["at"] = round(s["start"] + dict(s["bar"])[x["key"]], 3)
-    out = dict(size=[1080, 1920], fps=25, look=look, colours={k: v[0 if look == "day" else 1] for k, v in COLOURS.items()},
+    out = dict(size=[1080, 1920], fps=25, look=look, colours={k: v[0 if look == "day" else 1] for k, v in COLOURS.items()}, palette={"day": {k: v[0] for k, v in COLOURS.items()}, "dark": {k: v[1] for k, v in COLOURS.items()}},
                scenes=sc, end=round(t, 3), places=pl, shares=sh, tally=tl)
     (BUILD / "film.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     for s in sc:
