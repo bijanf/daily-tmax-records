@@ -404,8 +404,8 @@ MAP = [53.7, 31.9, 6050.0, 180.0, 52.0, 33.0]                 # Iran whole, from
 CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 7.0, 53.6, 31.8, 5900.0, 182.0, 50.0, 33.0],
        ["caspian", 0.0, 53.3, 31.5, 5650.0, 185.0, 51.0, 33.0], ["closed", 0.0, 53.5, 32.4, 5650.0, 178.0, 53.0, 33.0],
        ["tally", 0.0, 54.6, 31.8, 5500.0, 176.0, 55.0, 33.0], ["tally", None, *MAP],
-       ["water", 2.0, 50.6, 31.0, 4700.0, 196.0, 44.0, 33.0], ["water", None, 50.4, 30.8, 4500.0, 200.0, 42.0, 33.0],
-       ["end", 3.0, *MAP], ["end", None, 53.7, 31.9, 6150.0, 178.0, 53.0, 33.0]]
+       ["water", 3.5, 50.6, 31.0, 4700.0, 196.0, 44.0, 33.0], ["water", None, 50.4, 30.8, 4500.0, 200.0, 42.0, 33.0],
+       ["end", 4.5, *MAP], ["end", None, 53.7, 31.9, 6150.0, 178.0, 53.0, 33.0]]
 # (the water scene once dimmed the other basins and sank their walls; the audit of 26 Nov 2026 found that misleading,
 # the Caspian's basin being wetter than the average, and the walls' height a stated measure of land: nothing changes now)
 # the walls: neutral until their basin's colour front passes them, then that basin's colour (walls are land, not water)
