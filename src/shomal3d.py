@@ -223,6 +223,158 @@ def pack(name: str, spec: dict) -> dict:
                 edge=dict(file=f"{name}/forest_edge.bin", counts=counts, n=int(sum(counts))))
 
 
+# ── around and above the region ──────────────────────────────────────────────────────────────────────────────────────
+OUTER_BOX = (40.0, 28.0, 64.0, 42.0)                 # the horizon for the wide shots (the airme reel's 2-arc-minute Iran)
+
+
+def outer() -> dict:
+    """The land around the region (GMT @earth_relief_02m, EOX), for the horizon of the wide shots; Blender cuts the region's
+    box out of it and lowers it a little so the two never fight."""
+    import xarray as xr
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    d = BUILD / "outer"
+    d.mkdir(parents=True, exist_ok=True)
+    reg = ROOT / "data" / "airme" / "terrain"
+    z = xr.open_dataset(reg / "dem_02m.nc")["z"]
+    W, S, E, N = OUTER_BOX
+    zz = z.sel(lon=slice(W, E), lat=slice(S, N))
+    lat, lon, h = zz.lat.values, zz.lon.values, zz.values.astype(np.float64)
+    if lat[0] < lat[-1]:
+        lat, h = lat[::-1], h[::-1]
+    g = (np.maximum(h, CASPIAN) - CASPIAN).astype(np.float32)
+    (d / "heights_full.bin").write_bytes(g.tobytes())
+    im = Image.open(reg / "s2.jpg").convert("RGB")
+    w0, h0 = im.size                                                     # the picture covers 32-70 E, 18-42 N
+    crop = im.crop((round((W - 32) / 38 * w0), round((42 - N) / 24 * h0), round((E - 32) / 38 * w0), round((42 - S) / 24 * h0)))
+    crop.save(d / "ground_raw.jpg", quality=92)
+    return dict(box=list(OUTER_BOX), hole=list(TERRAINS["region"]["box"]),
+                heights_full=dict(file="outer/heights_full.bin", nx=int(g.shape[1]), ny=int(g.shape[0]), lat0=float(lat[0]), lat1=float(lat[-1]),
+                                  lon0=float(lon[0]), lon1=float(lon[-1])),
+                ground_raw=dict(file="outer/ground_raw.jpg", w=crop.size[0], h=crop.size[1]))
+
+
+def real_cloud(day: str) -> dict:
+    """The cloud of one MODIS Terra day (NASA GIBS true colour; a cloud is a bright, unsaturated pixel) as a white picture
+    whose alpha is the cloud and whose brightness keeps the image's own shading, over the region's box."""
+    from PIL import Image
+    from scipy import ndimage
+    im = np.asarray(Image.open(DATA / "gibs" / f"terra_{day}.jpg").convert("RGB")).astype(np.float64)
+    mn, mx = im.min(-1), im.max(-1)
+    a = np.clip((mn - 140) / 60, 0, 1) * np.clip(1 - (mx - mn - 18) / 34, 0, 1)
+    a = ndimage.gaussian_filter(a, 0.8)
+    lum = np.clip(im.mean(-1) / 255.0, 0, 1)
+    rgb = np.dstack([np.clip(0.55 + 0.45 * lum, 0, 1)] * 3) * 255
+    rgba = np.dstack([rgb, 255 * a]).round().astype(np.uint8)
+    out = BUILD / "region" / f"cloud_{day}.png"
+    Image.fromarray(rgba, "RGBA").save(out, optimize=True)
+    return dict(file=f"region/cloud_{day}.png", day=day, box=list(TERRAINS["region"]["box"]), w=int(a.shape[1]), h=int(a.shape[0]),
+                source="NASA MODIS Terra corrected reflectance, true colour (GIBS)")
+
+
+def cloud_veil() -> dict:
+    """How often summer cloud covers each place (src/shomal_checks/cloud_frequency.py: 246 MODIS Terra mornings, June-
+    September 2017-2022) as a white veil over the region: alpha from 10 % (clear) to 45 % of mornings, only over land within
+    25 km of the wet belt; bright ground that the true-colour test takes for cloud is masked: the salt flat south of
+    Damghan and the sand of the Miankaleh spit. Across the forest's upper edge the frequency falls from 25 % (5 km inside)
+    to 12 % (5 km outside)."""
+    from PIL import Image
+    from scipy import ndimage
+    z = np.load(DATA / "gibs" / "cloudfreq_JJAS_2017_2022.npz")
+    f = z["freq"].astype(np.float64)
+    h, w = f.shape
+    W, S, E, N = TERRAINS["region"]["box"]
+    fx = np.asarray(Image.open(BUILD / "region" / "fx.png")).astype(float) / 255
+    belt = ndimage.zoom(fx[..., 1], (h / fx.shape[0], w / fx.shape[1]), order=1) > 0.5
+    land = ndimage.zoom(fx[..., 0], (h / fx.shape[0], w / fx.shape[1]), order=1) < 0.5
+    px_km = (N - S) / h * 110.574
+    near = ndimage.distance_transform_edt(~belt) * px_km < 25
+    lat = N - (np.arange(h) + 0.5) * (N - S) / h
+    lon = W + (np.arange(w) + 0.5) * (E - W) / w
+    LA, LO = np.meshgrid(lat, lon, indexing="ij")
+    bad = ((LO > 54.3) & (LO < 55.2) & (LA > 35.75) & (LA < 36.1)) | ((LO > 53.4) & (LO < 54.15) & (LA > 36.72) & (LA < 36.98))
+    a = np.clip((f - 0.10) / 0.35, 0, 1) * (near & land & ~bad)
+    a = ndimage.gaussian_filter(a, 0.7)
+    rgba = np.dstack([np.full_like(a, 255)] * 3 + [255 * a]).round().astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(BUILD / "region" / "cloudfreq.png", optimize=True)
+    return dict(file="region/cloudfreq.png", days=int(len(z["days"])), w=w, h=h,
+                source="NASA MODIS Terra true colour (GIBS), 246 mornings, June-September 2017-2022")
+
+
+BREEZE_BOX = (49.2, 36.35, 54.0, 37.45)              # the coast from Rasht to Gorgan and its slopes (W, S, E, N)
+
+
+def breeze_lines(utc_hour: int = 11, n_seed: int = 900, steps: int = 70, dt_h: float = 0.25, seed: int = 1397) -> dict:
+    """The summer afternoon's flow (ERA5 10 m wind, the June-August 2001-2020 mean of the hour 11 UTC = 14:30 in Iran) traced
+    from seeds over the sea and the plain within 30 km of the shore (second-order Runge-Kutta, dt_h hours a step, so a line's
+    points are equal in time). Checked first (src/shomal_checks/era5_breeze.py): at every coastal station's cell ERA5
+    blows onshore at this hour, 1.3-3.2 m/s, as the stations (ISD) do. Written as region/breeze.bin (lon, lat float32)."""
+    import xarray as xr
+    from scipy.interpolate import RegularGridInterpolator
+    ds = xr.open_dataset(DATA / "era5" / "uv10_t2m_hourofday_JJA_2001_2020.nc")
+    t = [d for d in ds["u10"].dims if d not in ("latitude", "longitude")][0]
+    sel = ds[t].dt.hour == utc_hour
+    U, V = ds["u10"].isel({t: sel.values}).mean(t).values, ds["v10"].isel({t: sel.values}).mean(t).values
+    lat, lon = ds.latitude.values, ds.longitude.values
+    if lat[0] > lat[-1]:
+        lat, U, V = lat[::-1], U[::-1], V[::-1]
+    fu = RegularGridInterpolator((lat, lon), U, bounds_error=False, fill_value=np.nan)
+    fv = RegularGridInterpolator((lat, lon), V, bounds_error=False, fill_value=np.nan)
+    # seeds: within 30 km of the shore (either side), in the box
+    from PIL import Image
+    fx = np.asarray(Image.open(BUILD / "region" / "fx.png")).astype(float) / 255
+    W, S, E, N = TERRAINS["region"]["box"]
+    from scipy import ndimage
+    px_km = (N - S) / fx.shape[0] * 110.574
+    water = fx[..., 0] > 0.5
+    near = (ndimage.distance_transform_edt(water) * px_km < 30) & water | (ndimage.distance_transform_edt(~water) * px_km < 12) & ~water
+    jj, ii = np.nonzero(near)
+    la_ = N - (jj + 0.5) * (N - S) / fx.shape[0]; lo_ = W + (ii + 0.5) * (E - W) / fx.shape[1]
+    bw, bs, be, bn = BREEZE_BOX
+    keep = (lo_ > bw) & (lo_ < be) & (la_ > bs) & (la_ < bn)
+    rng = np.random.default_rng(seed)
+    pick = rng.choice(np.flatnonzero(keep), n_seed, replace=False)
+    pts = np.c_[la_[pick], lo_[pick]]
+    k_lat = 3600 * dt_h / 110574.0
+    def vel(p):
+        u, v = fu(p), fv(p)
+        return np.c_[v * k_lat, u * k_lat / np.cos(np.radians(p[:, 0]))], np.hypot(u, v)
+    lines = [[q.copy()] for q in pts]
+    alive = np.ones(len(pts), bool); cur = pts.copy()
+    for _ in range(steps):
+        d1, sp = vel(cur); d2, _ = vel(cur + 0.5 * d1); nxt = cur + d2
+        stop = ~np.isfinite(nxt).all(1) | ~(sp >= 0.6)
+        alive &= ~stop
+        for i in np.flatnonzero(alive):
+            lines[i].append(nxt[i].copy())
+        cur = np.where(alive[:, None], nxt, cur)
+    lines = [np.array(L) for L in lines if len(L) >= 10]
+    flat = np.concatenate([L[:, ::-1] for L in lines]).astype(np.float32)
+    (BUILD / "region" / "breeze.bin").write_bytes(flat.tobytes())
+    return dict(file="region/breeze.bin", counts=[int(len(L)) for L in lines], dt_h=dt_h, utc_hour=utc_hour,
+                source="ERA5 10 m wind, June-August 2001-2020, mean of 11 UTC (14:30 in Iran)")
+
+
+def night_arrows(local_hour: float = 2.5) -> dict:
+    """The measured summer night wind at the coastal stations (NOAA ISD-lite 2001-2020, June-August, the vector mean of the
+    reports at local_hour in Iran's time, UTC+3:30): the land breeze the stations see and ERA5 misses at Ramsar."""
+    import gzip
+    out = {}
+    for key, usaf in dict(rasht="407190", ramsar="407320", nowshahr="407822", babolsar="407360", sari="407826").items():
+        rows = []
+        for f in sorted((DATA / "isd").glob(f"{usaf}-99999-*.gz")):
+            for line in gzip.open(f, "rt"):
+                p = line.split()
+                y, m, d, hh, wd, ws = int(p[0]), int(p[1]), int(p[2]), int(p[3]), int(p[7]), int(p[8])
+                if m in (6, 7, 8) and wd != -9999 and ws != -9999 and wd <= 360 and abs(((hh + 3.5) % 24) - local_hour) < 0.6:
+                    rows.append((wd, ws / 10))
+        a = np.array(rows)
+        u = np.where(a[:, 1] == 0, 0, -a[:, 1] * np.sin(np.radians(a[:, 0]))).mean()
+        v = np.where(a[:, 1] == 0, 0, -a[:, 1] * np.cos(np.radians(a[:, 0]))).mean()
+        out[key] = dict(u=round(float(u), 3), v=round(float(v), 3), n=int(len(a)), lat=PLACES[key][0], lon=PLACES[key][1])
+    return dict(hour=local_hour, stations=out, source="NOAA ISD-lite 2001-2020, June-August")
+
+
 # ── the numbers (each checked against a second source: src/shomal_checks/, ~/Documents/shomal_reel/checks/) ─────────────
 # WMO 1991-2020 climatological normals, Iran's own submission to WMO (IRIMO), NOAA NCEI accession 0253808 v6.6, monthly
 # precipitation in mm. Second method: GHCN-Daily (src/shomal_checks/ghcn_clim.py): Anzali 1,711, Tehran 230, Semnan 133.
@@ -298,7 +450,7 @@ def scenes() -> list[dict]:
              sources="ERA5 2001-2020, summer, hour by hour · NOAA ISD stations 2001-2020"),
         dict(key="lift", length=14.0, title="کوه، هوا را {بالا} می‌برد",
              small="هوا بالا می‌رود و سرد می‌شود // بخار، ابر می‌شود // و می‌بارد // آن‌سوی کوه: هوای خشک",
-             small_at=[2.0, 4.6, 7.0, 9.8], pins=["nowshahr", "kandovan", "tehran"],
+             small_at=[2.0, 4.6, 7.0, 9.8], pins=["chalus", "kandovan", "tehran"],
              sources="SRTM / GMT · EOX · ESA WorldCover · drawn: air, cloud, rain"),
         dict(key="autumn", length=10.5, title="پاییز، فصلِ {باران}",
              small=f"دریا هنوز گرم است و هوا سرد شده // تقریباً نیمِ بارشِ سالِ انزلی در پاییز است", small_at=[1.4, 4.4],
@@ -314,11 +466,11 @@ def scenes() -> list[dict]:
     ]
 
 
-PLACES = dict(   # lat, lon: WMO station headers (1991-2020 files) or OpenStreetMap
+PLACES = dict(   # lat, lon: WMO station headers (1991-2020 files), ISD for Sari (Dasht-e Naz airport), else OpenStreetMap
     anzali=(37.480, 49.458), rasht=(37.323, 49.624), ramsar=(36.904, 50.683), nowshahr=(36.661, 51.467), babolsar=(36.699, 52.642),
-    sari=(36.636, 53.194), tehran=(35.693, 51.309), semnan=(35.588, 53.421), kandovan=(36.155, 51.312))
+    sari=(36.636, 53.194), tehran=(35.693, 51.309), semnan=(35.588, 53.421), kandovan=(36.155, 51.312), chalus=(36.655, 51.420))
 PLACE_FA = dict(anzali="انزلی", rasht="رشت", ramsar="رامسر", nowshahr="نوشهر", babolsar="بابلسر", sari="ساری", tehran="تهران",
-                semnan="سمنان", kandovan="تونلِ کندوان")
+                semnan="سمنان", kandovan="تونلِ کندوان", chalus="چالوس")
 
 
 def words(s: str | None) -> float:
@@ -358,8 +510,15 @@ def film() -> dict:
         s["start"] = round(t, 3)
         t += s["length"]
     places = {k: dict(lat=v[0], lon=v[1], name=PLACE_FA[k]) for k, v in PLACES.items()}
+    if "outer" not in ter or "--pack" in sys.argv:
+        ter["outer"] = outer()
     out = dict(size=[1080, 1920], fps=30, terrains=ter, scenes=sc, end=round(t, 3), places=places, wmo=WMO, sat_day=SAT_DAY,
-               cover_t=0.4)
+               cover_t=0.4, cloud=real_cloud(SAT_DAY), veil=cloud_veil(), breeze=breeze_lines(), night=night_arrows())
+    # the night wind must blow from the land towards the sea at the stations on the shore (ISD; gate 3)
+    for k, onfrom in dict(ramsar=33, nowshahr=14, babolsar=347, sari=345).items():
+        a = out["night"]["stations"][k]
+        on = (math.sin(math.radians(onfrom + 180)), math.cos(math.radians(onfrom + 180)))
+        assert a["u"] * on[0] + a["v"] * on[1] < 0, (k, a)
     (BUILD / "film.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
@@ -368,6 +527,9 @@ def main() -> None:
     assert jalali(2018, 8, 14) == (1397, 5, 23) and jalali(2026, 11, 26) == (1405, 9, 5) and jalali(2026, 3, 21) == (1405, 1, 1)
     f = film()
     for k, t in f["terrains"].items():
+        if "heights" not in t:
+            print(f"{k:7s} heights {t['heights_full']['nx']} x {t['heights_full']['ny']} (around the region, for the horizon)")
+            continue
         H = t["heights"]
         print(f"{k:7s} heights {H['nx']} x {H['ny']}, highest {H['max_m']:.0f} m above the Caspian; ground {t['ground']['w']} x "
               f"{t['ground']['h']}; fx {t['fx']['w']} x {t['fx']['h']}; forest edge {t['edge']['n']} points")
