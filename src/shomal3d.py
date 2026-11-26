@@ -292,8 +292,12 @@ def cloud_veil() -> dict:
     lat = N - (np.arange(h) + 0.5) * (N - S) / h
     lon = W + (np.arange(w) + 0.5) * (E - W) / w
     LA, LO = np.meshgrid(lat, lon, indexing="ij")
-    bad = ((LO > 54.3) & (LO < 55.2) & (LA > 35.75) & (LA < 36.1)) | ((LO > 53.4) & (LO < 54.15) & (LA > 36.72) & (LA < 36.98))
-    a = np.clip((f - 0.10) / 0.35, 0, 1) * (near & land & ~bad)
+    # the salt flat south of Damghan, and the Miankaleh spit only (north of 36.82 N: the first box, to 36.72 N, also cut
+    # the coastal plain south of Gorgan Bay and left a hard-edged hole in the veil, seen in the line scene, 26 Nov 2026);
+    # the mask is feathered so no straight edge shows
+    bad = ((LO > 54.3) & (LO < 55.2) & (LA > 35.75) & (LA < 36.1)) | ((LO > 53.4) & (LO < 54.15) & (LA > 36.82) & (LA < 36.98))
+    keep = ndimage.gaussian_filter((near & land & ~bad).astype(np.float64), 2.0)
+    a = np.clip((f - 0.10) / 0.35, 0, 1) * keep
     a = ndimage.gaussian_filter(a, 0.7)
     rgba = np.dstack([np.full_like(a, 255)] * 3 + [255 * a]).round().astype(np.uint8)
     Image.fromarray(rgba, "RGBA").save(BUILD / "region" / "cloudfreq.png", optimize=True)
@@ -447,7 +451,7 @@ def scenes() -> list[dict]:
              small="هوای مرطوبِ دریا را با خود می‌برد // شب، بادی ضعیف به سوی دریا", small_at=[1.6, 7.6],
              chips=[dict(text="بعدازظهرِ تابستان", at=0.4, until=6.4), dict(text="شبِ تابستان", at=6.6)],
              pins=["ramsar", "nowshahr", "babolsar", "sari", "rasht"],
-             sources="ERA5 2001-2020, summer, hour by hour · NOAA ISD stations 2001-2020"),
+             sources="ERA5 2001-2020, summer mean of 14:30 · NOAA ISD stations 2001-2020"),
         dict(key="lift", length=14.0, title="کوه، هوا را {بالا} می‌برد",
              small="هوا بالا می‌رود و سرد می‌شود // بخار، ابر می‌شود // و می‌بارد // آن‌سوی کوه: هوای خشک",
              small_at=[2.0, 4.6, 7.0, 9.8], pins=["chalus", "kandovan", "tehran"],
@@ -455,7 +459,7 @@ def scenes() -> list[dict]:
         dict(key="autumn", length=10.5, title="پاییز، فصلِ {باران}",
              small="دریا هنوز گرم است، هوا خنک‌تر // تقریباً نیمِ بارشِ سالِ انزلی در پاییز است", small_at=[1.4, 4.4],
              seasons=dict(station="anzali", share=seas), pins=["anzali", "rasht"],
-             sources="WMO normals 1991-2020 (IRIMO) · ERA5 1991-2020"),
+             sources="WMO normals 1991-2020 (IRIMO) · ERA5 1991-2020 · NOAA ISD · drawn: cloud, rain"),
         dict(key="gauges", length=9.5, title="بارشِ یک سال، // اگر روی زمین {بماند}", small=None, small_at=[],
              gauges=gauges, person_m=1.75, sources="WMO normals 1991-2020 (IRIMO, via NOAA NCEI)"),
         dict(key="line", length=11.5, title="جنگلِ هیرکانی، // تا {همین خط}",

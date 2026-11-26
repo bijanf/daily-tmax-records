@@ -77,9 +77,11 @@ async function main() {
     const p = pins[k];
     if (!P || !(a > 0)) return;
     const [x, y, front] = P, vis = front && x > 40 && x < 1040 && y > minY && y < 1500;
-    css(p.dot, { left: x - 8, top: y - 8, display: vis ? "block" : "none", opacity: a });
+    // fade in and out over 40 px at the edges of the free band, so a pin never pops as the camera moves it across
+    const e = clamp((y - minY) / 40) * clamp((1500 - y) / 40) * clamp((x - 40) / 40) * clamp((1040 - x) / 40);
+    css(p.dot, { left: x - 8, top: y - 8, display: vis ? "block" : "none", opacity: a * e });
     const w = p.chip.offsetWidth || 120, cx = x + 14 + w > 1040 ? x - 14 - w : x + 14;
-    css(p.chip, { left: cx, top: y - 52, display: vis ? "block" : "none", opacity: a });
+    css(p.chip, { left: cx, top: y - 52, display: vis ? "block" : "none", opacity: a * e });
   }
 
   window.setFrame = async function (srcUrl, prevUrl, mix) {
@@ -104,7 +106,7 @@ async function main() {
       const y = S.key === "hook" ? 1452 : below + 66 * (c.slot || 0); chip(j, c.text, 984, y, a, S.key === "line"); });
     (S.pins || []).forEach(k => pin(k, P[k], easeOut(seg(dt, 0.6, 1.0)), below + 60));
     if (S.key === "autumn") {
-      const x0 = 96, w = 888, y0 = 1170, h = 330, p = easeOut(seg(dt, 2.0, 3.0));
+      const x0 = 60, w = 840, y0 = 1170, h = 330, p = easeOut(seg(dt, 2.0, 3.0));      // right edge 900: clear of the app's buttons
       css(acard, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
       css(atitle, { display: "block", right: 1080 - x0 - w + 34, top: y0 + 18, opacity: p });
       const bw = 150, gap = (w - 68 - 4 * bw) / 3, base = y0 + h - 62, maxh = 190;
@@ -113,18 +115,18 @@ async function main() {
         css(alabs[j], { display: "block", left: x + bw / 2 - alabs[j].offsetWidth / 2, top: base + 10, opacity: p, color: k === "autumn" ? "#2F6E99" : "#4a3a2e" }); });
     }
     if (S.key === "gauges") {
-      const x0 = 96, w = 888, y0 = 600, h = 900, p = easeOut(seg(dt, 0.2, 0.8));
+      const x0 = 60, w = 840, y0 = 600, h = 900, p = easeOut(seg(dt, 0.2, 0.8));      // right edge 900: clear of the app's buttons
       css(gcard, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
       const gy = y0 + h - 160, pxm = 600 / G.person_m;                  // pixels a metre: the person is 1.75 m
       css(ground, { display: "block", left: x0 + 40, width: w - 80, top: gy, opacity: p });
       person.style.display = "block"; css(person, { left: x0 + w - 50 - 190, top: gy - 640 * (600 / 640), width: 190, height: 600, opacity: p });
       css(pname, { display: "block", left: x0 + w - 50 - 95 - pname.offsetWidth / 2, top: gy + 16, opacity: p });
-      G.gauges.forEach((g, j) => { const cw = 110, x = x0 + w - 50 - 190 - 50 - cw - j * 220, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
+      G.gauges.forEach((g, j) => { const cw = 110, x = x0 + w - 50 - 190 - 50 - cw - j * 200, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
         css(glass[j], { display: "block", left: x, width: cw, top: gy - 640, height: 640, opacity: p });
         css(glass[j].firstChild, { height: hh * fill });
         css(gname[j], { display: "block", left: x + cw / 2 - gname[j].offsetWidth / 2, top: gy + 12, opacity: p });
         css(gsub[j], { display: gsub[j].textContent ? "block" : "none", fontSize: "24px", lineHeight: "30px", left: x + cw / 2 - gsub[j].offsetWidth / 2, top: gy + 58, opacity: p });
-        css(gval[j], { display: "block", fontSize: "34px", lineHeight: "44px", left: x + cw / 2 - gval[j].offsetWidth / 2, top: gy + 92,
+        css(gval[j], { display: "block", fontSize: "31px", lineHeight: "42px", left: x + cw / 2 - gval[j].offsetWidth / 2, top: gy + 92,
           opacity: easeOut(seg(dt, 2.0 + 0.5 * j, 2.4 + 0.5 * j)) }); });
       // no two labels may touch (checked on every frame: the names, the second lines and the values, each row)
       [gname, gsub, gval].forEach(row => { const r = row.filter(e => e.style.display !== "none" && e.textContent).map(e => e.getBoundingClientRect());
