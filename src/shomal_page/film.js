@@ -40,7 +40,10 @@ async function main() {
   const G = SC.find(s => s.key === "gauges");
   const gcard = el("div", "card", stage), ground = el("div", "ground", stage);
   const glass = G.gauges.map(() => { const g = el("div", "glass", stage); el("i", null, g); return g; });
-  const gname = G.gauges.map(g => el("div", "colname", stage, g.name)), gval = G.gauges.map(g => decimals(el("div", "colval", stage), g.label));
+  // a name with a parenthesis ("تهران (مهرآباد)") puts the parenthesis on a smaller second line, so names never touch
+  const gname = G.gauges.map(g => el("div", "colname", stage, g.name.split(" (")[0]));
+  const gsub = G.gauges.map(g => el("div", "barl", stage, g.name.includes(" (") ? "(" + g.name.split(" (")[1] : ""));
+  const gval = G.gauges.map(g => decimals(el("div", "colval", stage), g.label));
   const person = svg("svg", { width: 220, height: 640, viewBox: "0 0 220 640" }, stage);
   person.style.zIndex = 4;
   svg("circle", { cx: 110, cy: 52, r: 44, fill: "#4a3a2e" }, person);
@@ -48,7 +51,7 @@ async function main() {
   const pname = el("div", "barl", stage, "یک آدم");
 
   await document.fonts.ready;
-  const hideAll = () => { [acard, atitle, ...abars, ...alabs, gcard, ground, ...glass, ...gname, ...gval, pname, ...chips].forEach(e => { e.style.display = "none"; });
+  const hideAll = () => { [acard, atitle, ...abars, ...alabs, gcard, ground, ...glass, ...gname, ...gsub, ...gval, pname, ...chips].forEach(e => { e.style.display = "none"; });
     person.style.display = "none"; Object.values(pins).forEach(P => { P.chip.style.display = P.dot.style.display = "none"; }); };
 
   function setWords(s, i) {
@@ -112,16 +115,20 @@ async function main() {
     if (S.key === "gauges") {
       const x0 = 96, w = 888, y0 = 600, h = 900, p = easeOut(seg(dt, 0.2, 0.8));
       css(gcard, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
-      const gy = y0 + h - 130, pxm = 600 / G.person_m;                  // pixels a metre: the person is 1.75 m
+      const gy = y0 + h - 160, pxm = 600 / G.person_m;                  // pixels a metre: the person is 1.75 m
       css(ground, { display: "block", left: x0 + 40, width: w - 80, top: gy, opacity: p });
-      person.style.display = "block"; css(person, { left: x0 + w - 60 - 190, top: gy - 640 * (600 / 640), width: 190, height: 600, opacity: p });
-      css(pname, { display: "block", left: x0 + w - 60 - 95 - pname.offsetWidth / 2, top: gy + 16, opacity: p });
-      G.gauges.forEach((g, j) => { const cw = 130, x = x0 + w - 60 - 190 - 40 - cw - j * 200, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
+      person.style.display = "block"; css(person, { left: x0 + w - 50 - 190, top: gy - 640 * (600 / 640), width: 190, height: 600, opacity: p });
+      css(pname, { display: "block", left: x0 + w - 50 - 95 - pname.offsetWidth / 2, top: gy + 16, opacity: p });
+      G.gauges.forEach((g, j) => { const cw = 110, x = x0 + w - 50 - 190 - 50 - cw - j * 220, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
         css(glass[j], { display: "block", left: x, width: cw, top: gy - 640, height: 640, opacity: p });
         css(glass[j].firstChild, { height: hh * fill });
-        css(gname[j], { display: "block", left: x + cw / 2 - gname[j].offsetWidth / 2, top: gy + 14, opacity: p });
-        css(gval[j], { display: "block", fontSize: "34px", lineHeight: "44px", left: x + cw / 2 - gval[j].offsetWidth / 2, top: gy + 66,
+        css(gname[j], { display: "block", left: x + cw / 2 - gname[j].offsetWidth / 2, top: gy + 12, opacity: p });
+        css(gsub[j], { display: gsub[j].textContent ? "block" : "none", fontSize: "24px", lineHeight: "30px", left: x + cw / 2 - gsub[j].offsetWidth / 2, top: gy + 58, opacity: p });
+        css(gval[j], { display: "block", fontSize: "34px", lineHeight: "44px", left: x + cw / 2 - gval[j].offsetWidth / 2, top: gy + 92,
           opacity: easeOut(seg(dt, 2.0 + 0.5 * j, 2.4 + 0.5 * j)) }); });
+      // no two labels may touch (checked on every frame: the names, the second lines and the values, each row)
+      [gname, gsub, gval].forEach(row => { const r = row.filter(e => e.style.display !== "none" && e.textContent).map(e => e.getBoundingClientRect());
+        r.forEach((a, i) => r.forEach((b, k) => { if (k > i && a.left < b.right + 8 && b.left < a.right + 8) window.OVERLAP = (window.OVERLAP || 0) + 1; })); });
     }
     src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
     return i;

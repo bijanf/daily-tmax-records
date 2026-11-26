@@ -66,10 +66,13 @@ def composite(page, film: dict, key: str, out: Path) -> int:
         pk = scenes[i - 1]["key"]
         prev = f"/build/frames/{pk}/{scene_frames(film, pk) - 1:05d}.jpg"
     out.mkdir(parents=True, exist_ok=True)
+    page.evaluate("window.OVERLAP = 0")
     for k in range(n):
         pins = json.loads((fr / f"{k:05d}.json").read_text())
         mix = (k + 1) / (DISSOLVE + 1) if (prev and k < DISSOLVE) else 1.0
         shoot(page, f"/build/frames/{key}/{k:05d}.jpg", prev, mix, S["start"] + k / FPS, pins, out / f"{k:05d}.jpg")
+    overlaps = page.evaluate("window.OVERLAP || 0")
+    assert overlaps == 0, (key, f"labels touched in {overlaps} checks")             # the gauges' names (26 Nov 2026)
     return n
 
 
