@@ -351,7 +351,7 @@ BALANCE = dict(gulf=56_929, caspian=22_465, central=22_290, urmia=5_071, karakum
 # the land scenes' sources: the shares match FAO 1997 (Table 4) and the Iran Statistical Yearbook 1397 areas (via Fanack);
 # AQUASTAT 2008 rounds the same basins to 25 / 10 / 65 / 75, so it is not named for them
 SOURCES_BASINS = "HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397 (via Fanack)"
-SOURCES_WATER = "FAO AQUASTAT 2008 · Iran Ministry of Energy, water balance 1389-90"
+SOURCES_WATER = "FAO AQUASTAT 2008 · Iran MoE water balance, 45-yr mean to 1389-90"
 
 
 def water_shares(sh: dict) -> dict:
