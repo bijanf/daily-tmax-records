@@ -193,6 +193,37 @@ def unzip_all(d: Path) -> None:
             print("unpacked", f.name, "->", ", ".join(p.name for p in sorted(out.glob("*.nc"))), flush=True)
 
 
+GIBS = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0"
+        "&LAYERS=MODIS_Terra_CorrectedReflectance_TrueColor&STYLES=&FORMAT=image/jpeg&CRS=EPSG:4326&BBOX={S},{W},{N},{E}"
+        "&WIDTH={w}&HEIGHT={h}&TIME={day}")
+GIBS_DAYS = ["2018-08-14", "2020-08-26", "2020-08-08", "2022-08-10"]   # chosen from contact sheets (gibs_sheet.py)
+
+
+def gibs(days=None, box=REGION, deg_px: float = 0.0025) -> None:
+    """Real cloud: MODIS Terra true colour (NASA GIBS; NASA imagery is in the public domain) over box, about 250 m, in
+    tiles of at most 4000 pixels a side."""
+    from PIL import Image
+    d = OUT / "gibs"
+    d.mkdir(parents=True, exist_ok=True)
+    W, S, E, N = box
+    w, h = round((E - W) / deg_px), round((N - S) / deg_px)
+    for day in days or GIBS_DAYS:
+        dst = d / f"terra_{day}.jpg"
+        if dst.exists():
+            print("have", dst.name); continue
+        nx, ny = -(-w // 4000), -(-h // 4000)
+        canvas = Image.new("RGB", (w, h))
+        for j in range(ny):
+            for i in range(nx):
+                x0, x1, y0, y1 = i * w // nx, (i + 1) * w // nx, j * h // ny, (j + 1) * h // ny
+                url = GIBS.format(S=N - y1 * deg_px, W=W + x0 * deg_px, N=N - y0 * deg_px, E=W + x1 * deg_px, w=x1 - x0, h=y1 - y0, day=day)
+                im = Image.open(io.BytesIO(get(url))).convert("RGB")
+                assert im.size == (x1 - x0, y1 - y0), im.size
+                canvas.paste(im, (x0, y0))
+        canvas.save(dst, quality=93)
+        print("saved", dst.name, w, "x", h, flush=True)
+
+
 CHELSA = "https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{}"
 
 
@@ -272,7 +303,7 @@ def worldcover(step_m: float = 100.0) -> None:
 
 
 def main() -> None:
-    steps = dict(ghcn=ghcn, isd=isd, relief=relief, eox=eox, era5=era5, chelsa=chelsa, worldcover=worldcover)
+    steps = dict(ghcn=ghcn, isd=isd, relief=relief, eox=eox, era5=era5, chelsa=chelsa, worldcover=worldcover, gibs=gibs)
     for s in sys.argv[1:] or steps:
         steps[s]()
 
