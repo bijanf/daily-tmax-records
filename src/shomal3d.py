@@ -381,7 +381,7 @@ def night_arrows(local_hour: float = 2.5) -> dict:
 WMO = dict(
     anzali=dict(name="انزلی", lat=37.480, lon=49.458, mm=[151.8, 115.0, 89.8, 62.4, 31.5, 44.1, 50.0, 108.0, 277.8, 288.0, 301.3, 194.1], year=1713.8),
     nowshahr=dict(name="نوشهر", lat=36.661, lon=51.467, mm=[106.5, 94.5, 87.0, 60.0, 34.5, 44.0, 49.1, 53.4, 177.7, 253.5, 232.1, 132.8], year=1325.1),
-    tehran=dict(name="تهران", lat=35.693, lon=51.309, mm=[31.7, 32.9, 42.5, 34.8, 14.0, 2.3, 2.3, 1.4, 0.9, 13.6, 30.9, 31.8], year=239.1),
+    tehran=dict(name="تهران (مهرآباد)", lat=35.693, lon=51.309, mm=[31.7, 32.9, 42.5, 34.8, 14.0, 2.3, 2.3, 1.4, 0.9, 13.6, 30.9, 31.8], year=239.1),
     semnan=dict(name="سمنان", lat=35.588, lon=53.421, mm=[15.5, 21.2, 23.1, 19.6, 11.9, 4.4, 3.1, 2.2, 2.7, 6.0, 11.7, 15.7], year=137.1),
 )
 SAT_DAY = "2018-08-14"                      # MODIS Terra over the south Caspian: the cloud sea stopped at the forest's edge
@@ -444,8 +444,8 @@ def scenes() -> list[dict]:
              small="این‌سو ابر و جنگل، آن‌سو خاک و آفتاب // چرا؟", small_at=[1.0, 3.4],
              chips=[dict(text=sat_chip, at=0.6)], sources="NASA MODIS Terra (GIBS) · EOX Sentinel-2 2016 · SRTM / GMT"),
         dict(key="breeze", length=12.0, title="روزها، {نسیمِ دریا} // به سوی کوه می‌وزد",
-             small="هوای گرم و مرطوبِ دریا را با خود می‌برد // شب، باد برمی‌گردد", small_at=[1.6, 7.6],
-             chips=[dict(text="ظهرِ تابستان", at=0.4, until=6.4), dict(text="شبِ تابستان", at=6.6)],
+             small="هوای مرطوبِ دریا را با خود می‌برد // شب، بادی ضعیف به سوی دریا", small_at=[1.6, 7.6],
+             chips=[dict(text="بعدازظهرِ تابستان", at=0.4, until=6.4), dict(text="شبِ تابستان", at=6.6)],
              pins=["ramsar", "nowshahr", "babolsar", "sari", "rasht"],
              sources="ERA5 2001-2020, summer, hour by hour · NOAA ISD stations 2001-2020"),
         dict(key="lift", length=14.0, title="کوه، هوا را {بالا} می‌برد",
@@ -453,13 +453,13 @@ def scenes() -> list[dict]:
              small_at=[2.0, 4.6, 7.0, 9.8], pins=["chalus", "kandovan", "tehran"],
              sources="SRTM / GMT · EOX · ESA WorldCover · drawn: air, cloud, rain"),
         dict(key="autumn", length=10.5, title="پاییز، فصلِ {باران}",
-             small=f"دریا هنوز گرم است و هوا سرد شده // تقریباً نیمِ بارشِ سالِ انزلی در پاییز است", small_at=[1.4, 4.4],
+             small="دریا هنوز گرم است، هوا خنک‌تر // تقریباً نیمِ بارشِ سالِ انزلی در پاییز است", small_at=[1.4, 4.4],
              seasons=dict(station="anzali", share=seas), pins=["anzali", "rasht"],
              sources="WMO normals 1991-2020 (IRIMO) · ERA5 1991-2020"),
         dict(key="gauges", length=9.5, title="بارشِ یک سال، // اگر روی زمین {بماند}", small=None, small_at=[],
              gauges=gauges, person_m=1.75, sources="WMO normals 1991-2020 (IRIMO, via NOAA NCEI)"),
         dict(key="line", length=11.5, title="جنگلِ هیرکانی، // تا {همین خط}",
-             small="ابرهای تابستان هم تا همین‌جا می‌آیند // تاریخچه‌ای ۲۵ تا ۵۰ میلیون‌ساله؛ میراثِ جهانیِ یونسکو",
+             small="ابرِ صبح‌های تابستان هم تقریباً تا همین‌جا می‌آید // یونسکو: تاریخچه‌ای ۲۵ تا ۵۰ میلیون‌ساله؛ میراثِ جهانی",
              small_at=[5.6, 7.6],
              chips=[dict(text="طلایی: لبه‌ی جنگل", at=0.8, slot=0), dict(text="سفید: ابرِ صبح‌های تابستان", at=5.2, slot=1)],
              sources="ESA WorldCover 2021 · NASA MODIS 2017-2022 (246 mornings) · UNESCO"),
@@ -471,7 +471,7 @@ def scenes() -> list[dict]:
 PLACES = dict(   # lat, lon: WMO station headers (1991-2020 files), ISD for Sari (Dasht-e Naz airport), else OpenStreetMap
     anzali=(37.480, 49.458), rasht=(37.323, 49.624), ramsar=(36.904, 50.683), nowshahr=(36.661, 51.467), babolsar=(36.699, 52.642),
     sari=(36.636, 53.194), tehran=(35.693, 51.309), semnan=(35.588, 53.421), kandovan=(36.155, 51.312), chalus=(36.655, 51.420))
-PLACE_FA = dict(anzali="انزلی", rasht="رشت", ramsar="رامسر", nowshahr="نوشهر", babolsar="بابلسر", sari="ساری", tehran="تهران",
+PLACE_FA = dict(anzali="انزلی", rasht="رشت", ramsar="رامسر", nowshahr="نوشهر", babolsar="بابلسر", sari="فرودگاهِ ساری", tehran="تهران",
                 semnan="سمنان", kandovan="تونلِ کندوان", chalus="چالوس")
 
 
@@ -501,7 +501,28 @@ def reading(sc: list[dict]) -> None:
         assert s["length"] >= last + 3.0 - 1e-9, (s["key"], s["length"], last)
 
 
+def words_only() -> dict:
+    """Rewrite only the words, the clock and the places of film.json (python -I src/shomal3d.py --words): safe while Blender
+    renders, since the pictures, lines and masks it reads are not touched; the clock must not change (asserted)."""
+    path = BUILD / "film.json"
+    old = json.loads(path.read_text(encoding="utf-8"))
+    sc = scenes()
+    reading(sc)
+    t = 0.0
+    for s in sc:
+        s["start"] = round(t, 3)
+        t += s["length"]
+    assert [(s["key"], s["start"], s["length"]) for s in sc] == [(s["key"], s["start"], s["length"]) for s in old["scenes"]], "the clock changed"
+    old.update(scenes=sc, places={k: dict(lat=v[0], lon=v[1], name=PLACE_FA[k]) for k, v in PLACES.items()}, wmo=WMO)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+    return old
+
+
 def film() -> dict:
+    if "--words" in sys.argv:
+        return words_only()
     BUILD.mkdir(parents=True, exist_ok=True)
     ter = {k: pack(k, s) for k, s in TERRAINS.items()} if not (BUILD / "region" / "fx.png").exists() or "--pack" in sys.argv else \
         json.loads((BUILD / "film.json").read_text(encoding="utf-8"))["terrains"]

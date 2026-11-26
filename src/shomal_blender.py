@@ -637,8 +637,11 @@ def cloud_layer(ter: Terrain, base_m: float = 900.0, thick_m: float = 1300.0, st
     return ob
 
 
-def edge_curves(ter: Terrain, colour=(0.92, 0.55, 0.08), width_km: float = 0.25, above_m: float = 80.0, emit: float = 0.55):
-    """The forest's upper edge as gold tubes lying on the relief, smoothed over a few points (about 1.5 km)."""
+def edge_curves(ter: Terrain, colour=(0.92, 0.55, 0.08), width_km: float = 0.25, above_m: float = 80.0, emit: float = 0.55,
+                max_lon: float | None = None):
+    """The forest's upper edge as gold tubes lying on the relief, smoothed over a few points (about 1.5 km). max_lon drops
+    the part east of it (the audit of 26 Nov 2026: east of 54 E the belt's outline partly follows the forest's LOWER edge
+    towards the Gorgan plain, with two straight pieces where the plain was cut at 30 km)."""
     T = ter.T
     pts = np.fromfile(BUILD / T["edge"]["file"], np.float32).reshape(-1, 2)
     cu = bpy.data.curves.new("edge", "CURVE")
@@ -650,6 +653,8 @@ def edge_curves(ter: Terrain, colour=(0.92, 0.55, 0.08), width_km: float = 0.25,
         seg = pts[o:o + n]; o += n
         if ter.cut_lon is not None:
             seg = seg[seg[:, 0] <= ter.cut_lon]
+        if max_lon is not None:
+            seg = seg[seg[:, 0] <= max_lon]
         if len(seg) < 2:
             continue
         if len(seg) > 9:
@@ -768,7 +773,7 @@ def build(key: str, samples: int):
     if S.get("rain"):
         belt_volume(ter, "rain", *S["rain"], box=S.get("cloud_box"))
     if S.get("edge"):
-        fx["edge"] = edge_curves(ter, width_km=0.45)
+        fx["edge"] = edge_curves(ter, width_km=0.45, max_lon=53.9)
     if S.get("breeze"):
         B = F["breeze"]
         pts = np.fromfile(BUILD / B["file"], np.float32).reshape(-1, 2)
