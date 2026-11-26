@@ -409,7 +409,7 @@ CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 7.0, 53.6,
 # (the water scene once dimmed the other basins and sank their walls; the audit of 26 Nov 2026 found that misleading,
 # the Caspian's basin being wetter than the average, and the walls' height a stated measure of land: nothing changes now)
 # the walls: neutral until their basin's colour front passes them, then that basin's colour (walls are land, not water)
-WALL_NEUTRAL = dict(day="#F3EDE3", dark="#AEB4BC")
+WALL_NEUTRAL = dict(day="#66737E", dark="#AEB4BC")         # day: slate (cream on the pale ground was washed out)
 WALL_SHADE = dict(day=0.78, dark=1.0)                           # day: the basin's colour a little darker than the ground's
 # when each destination's colour runs up its rivers: (scene, start, end) in seconds into the scene
 FRONTS = dict(gulf=("gulf", 0.4, 3.8), caspian=("caspian", 0.3, 3.3), urmia=("closed", 0.6, 2.6), central=("closed", 2.0, 6.0),
@@ -481,7 +481,7 @@ def film_main(a):
     shade = WALL_SHADE[a.look]
     dcol = np.array([lin(P["colours"][P["dest"][k]][li]) for k in walls.W["dest"]], np.float32)
     dcol[:, :3] *= shade ** 2.2
-    neutral = np.array(lin(WALL_NEUTRAL[a.look]), np.float32)
+    neutral = np.array(lin(a.neutral or WALL_NEUTRAL[a.look]), np.float32)
     wshare = walls.W["share"].astype(np.float64)
     wdest = walls.W["dest"]
     cam = camera(sc)
@@ -529,6 +529,7 @@ def main():
         ap.add_argument("--every", type=int, default=1)
         ap.add_argument("--preview", action="store_true")
         ap.add_argument("--force", action="store_true")
+        ap.add_argument("--neutral", default=None, help="test: the walls' neutral colour, e.g. #66737E")
         film_main(ap.parse_args(argv))
         return
     ap = argparse.ArgumentParser()

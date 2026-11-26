@@ -46,10 +46,8 @@ def texts() -> dict:
     assert tot == 109_877 and (mj["gulf"], mj["caspian"], mj["central"], mj_closed) == (52, 20, 20, 28)
     ws = {x["key"]: (x["wlo"], x["whi"]) for x in F["tally"]}
     assert ws == dict(gulf=(46, 52), caspian=(15, 20), closed=(28, 39)), ws
-    # GloFAS against the Ahvaz gauge (GRDC 2423500 via UNH Composite Runoff: "Mean Discharge: 575 m3/s", 1965-1984)
-    import pandas as pd
-    gp = pd.read_csv(ROOT / "outputs" / "onebit" / "rivers" / "checks" / "glofas_points.csv").set_index("gauge")
-    assert gp.loc["Karun at Ahvaz", "mean_1997_2020"] > 575.0
+    # (no GloFAS sentence in public: its values here come from Open-Meteo's copy, read one cell east of where it puts them;
+    # that is for the owner's decision on a year-of-flow, not for viewers)
     # the Shatt al-Arab: share of its catchment inside Iran (src/get_rivers.py iranup: 165,332 of 829,645 km2)
     assert round(100 * (1 - 165_332 / 829_645)) == 80
     f = R.fa
@@ -81,13 +79,11 @@ def texts() -> dict:
         "مرزِ فلاتِ مرکزی و مرزیِ شرق در شرقِ ایران با خطِ ۶۰٫۶ درجهٔ شرقی گذاشته شد.",
         "• آب: سهمِ هر حوضه از آبِ تجدیدپذیر (رود و آبِ زیرزمینی، میانگینِ بلندمدت) در دو برآوردِ رسمی: فائو (AQUASTAT 2008): "
         f"خلیج فارس و دریای عمان {f(aq['gulf'])}٪، خزر {f(aq['caspian'])}٪، حوضه‌های بسته {f(aq_closed)}٪ (فلاتِ مرکزی "
-        f"{f(aq['central'])}٪)؛ بیلانِ ۴۵ سالهٔ منابع و مصارفِ آبِ کشور تا سالِ آبیِ ۱۳۸۹–۹۰ (دنیای اقتصاد، ۳۱ خرداد ۱۴۰۲، "
-        f"به نقل از گزارشِ مرکزِ پژوهش‌های مجلس): {f(mj['gulf'])}٪، {f(mj['caspian'])}٪ و {f(mj_closed)}٪ (فلاتِ مرکزی "
+        f"{f(aq['central'])}٪)؛ بیلانِ ۴۵ سالهٔ وزارتِ نیرو تا سالِ آبیِ ۱۳۸۹–۹۰ (گزارشِ «بررسیِ کلیِ بیلانِ آب در کشور»، "
+        f"مرکزِ پژوهش‌های مجلس، ۱۴۰۲): {f(mj['gulf'])}٪، {f(mj['caspian'])}٪ و {f(mj_closed)}٪ (فلاتِ مرکزی "
         f"{f(mj['central'])}٪). نوارِ ویدیو هر دو را نشان می‌دهد. سهمِ خاک از HydroSHEDS است و سهمِ آب از این دو منبع.",
         "• این نقشه راهِ طبیعیِ آب است؛ بسیاری از این دریاچه‌ها و تالاب‌ها امروز کم‌آب یا خشک‌اند.",
-        "• دیواره‌ها مقدارِ آب نیستند: بلندی (کیلومتر) = ۰٫۱۴ × (مساحتِ آبریز در ایران، کیلومترمربع) به توانِ ۰٫۶. "
-        "مدلِ جهانیِ جریانِ رود (GloFAS) برای کارون در اهواز در ۱۹۹۷ تا ۲۰۲۰ آبی بیشتر از میانگینِ ایستگاهِ اهواز در ۱۹۶۵ "
-        "تا ۱۹۸۴ (GRDC، ۵۷۵ مترمکعب در ثانیه) می‌دهد؛ برای همین از آن استفاده نشد.",
+        "• دیواره‌ها مقدارِ آب نیستند: بلندی (کیلومتر) = ۰٫۱۴ × (مساحتِ آبریز در ایران، کیلومترمربع) به توانِ ۰٫۶.",
         "• اروندرود کشیده نشده: ۸۰٪ آبریزش بیرون از ایران است.",
         "• ارتفاعِ کوه‌ها ۲۰ برابر بزرگ‌نمایی شده است.",
         "• ایده از ویدیوی «رودهای آلمان کجا می‌روند»، از tulparmaps.",

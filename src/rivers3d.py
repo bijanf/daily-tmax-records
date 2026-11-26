@@ -340,17 +340,18 @@ def reading(sc: list[dict], pl: dict) -> None:
 # Gulf of Oman basin, are interior basins. Almost half of the country's renewable water resources are located in the
 # Persian Gulf and the Gulf of Oman basin, which only covers one fourth of the country (Table 3). On the other hand the
 # Markazi basin, covering over half of the country, has less than one third of the total renewable water resources."
-# The second estimate (the audit of 26 Nov 2026: the two disagree, so the film shows both as a range): the national
-# 45-year water balance to water year 1389-90, renewable water by first-order basin in million m3 (Donya-e-Eqtesad no. 5758,
-# 31 Khordad 1402, relaying a Majlis Research Center report; it sums to the article's «۱۱۰میلیارد», the water made inside
-# Iran without the 4.4 billion m3 of net inflow): Gulf and Oman 56,929, Caspian 22,465, Central 22,290, Urmia 5,071,
-# Qareh Qum 1,675, Eastern Border 1,447.
+# The second estimate (the audit of 26 Nov 2026: the two disagree, so the film shows both as a range): the Ministry of
+# Energy's water balance, the 45-year mean to water year 1389-90 over 609 study areas, renewable water by first-order basin
+# in million m3, read in the Majlis Research Center's own report «بررسی کلی بیلان آب در کشور: وضعیت و چالش ها»
+# (report.mrc.ir/article_9465, 22 May 2023; also relayed by Donya-e-Eqtesad no. 5758): «در مقیاس حوضه‌های آبریز درجه یک
+# خلیج فارس و دریای عمان، دریای خزر، فلات مرکزی، دریاچه ارومیه، قره‌قوم و مرزی شرق، آب تجدیدپذیر به‌ترتیب با مقادیر
+# 56929، 22465، 22290، 5071، 1675 و 1447 میلیون مترمکعب حاصل می‌شود» (sum 109,877: the «۱۱۰ میلیارد» made inside Iran).
 AQUASTAT = dict(caspian=(10, 15), gulf=(25, 46), urmia=(3, 5), central=(52, 29), east=(7, 2), karakum=(3, 3))
 BALANCE = dict(gulf=56_929, caspian=22_465, central=22_290, urmia=5_071, karakum=1_675, east=1_447)
 # the land scenes' sources: the shares match FAO 1997 (Table 4) and the Iran Statistical Yearbook 1397 areas (via Fanack);
 # AQUASTAT 2008 rounds the same basins to 25 / 10 / 65 / 75, so it is not named for them
 SOURCES_BASINS = "HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397 (via Fanack)"
-SOURCES_WATER = "FAO AQUASTAT 2008 · Iran water balance to 1389-90 (via Donya-e-Eqtesad)"
+SOURCES_WATER = "FAO AQUASTAT 2008 · Iran Ministry of Energy, water balance 1389-90"
 
 
 def water_shares(sh: dict) -> dict:
