@@ -459,8 +459,10 @@ def scenes() -> list[dict]:
         dict(key="gauges", length=9.5, title="بارشِ یک سال، // اگر روی زمین {بماند}", small=None, small_at=[],
              gauges=gauges, person_m=1.75, sources="WMO normals 1991-2020 (IRIMO, via NOAA NCEI)"),
         dict(key="line", length=11.5, title="جنگلِ هیرکانی، // تا {همین خط}",
-             small="ابرهای تابستان هم تا همین‌جا می‌آیند // تاریخچه‌اش به ۲۵ تا ۵۰ میلیون سال پیش می‌رسد // میراثِ جهانیِ یونسکو",
-             small_at=[2.6, 5.0, 7.0], sources="ESA WorldCover 2021 · NASA MODIS 2017-2022 · UNESCO"),
+             small="ابرهای تابستان هم تا همین‌جا می‌آیند // تاریخچه‌ای ۲۵ تا ۵۰ میلیون‌ساله؛ میراثِ جهانیِ یونسکو",
+             small_at=[5.6, 7.6],
+             chips=[dict(text="طلایی: لبه‌ی جنگل", at=0.8, slot=0), dict(text="سفید: ابرِ صبح‌های تابستان", at=5.2, slot=1)],
+             sources="ESA WorldCover 2021 · NASA MODIS 2017-2022 (246 mornings) · UNESCO"),
         dict(key="end", length=8.5, title="اگر می‌خواهید ادامه بدهم، // {با بازنشر انگیزه بدهید}",
              small="برای کسی بفرستید که شمال را دوست دارد", small_at=[2.0], sources=""),
     ]
@@ -512,7 +514,7 @@ def film() -> dict:
     places = {k: dict(lat=v[0], lon=v[1], name=PLACE_FA[k]) for k, v in PLACES.items()}
     if "outer" not in ter or "--pack" in sys.argv:
         ter["outer"] = outer()
-    out = dict(size=[1080, 1920], fps=30, terrains=ter, scenes=sc, end=round(t, 3), places=places, wmo=WMO, sat_day=SAT_DAY,
+    out = dict(size=[1080, 1920], fps=25, terrains=ter, scenes=sc, end=round(t, 3), places=places, wmo=WMO, sat_day=SAT_DAY,
                cover_t=0.4, cloud=real_cloud(SAT_DAY), veil=cloud_veil(), breeze=breeze_lines(), night=night_arrows())
     # the night wind must blow from the land towards the sea at the stations on the shore (ISD; gate 3)
     for k, onfrom in dict(ramsar=33, nowshahr=14, babolsar=347, sari=345).items():
