@@ -217,8 +217,23 @@ def walls() -> dict:
     for c in pts:
         start[k] = True
         k += len(c)
+    # each reach's distance to its sink as the share the ground's colour front uses (the data picture's G at the reach's
+    # middle point), so a wall takes its basin's colour when the front passes it
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    G = np.asarray(Image.open(BUILD / "iran" / "data.png"))[..., 1]
+    W, S, E, N = BOX
+    first = np.r_[0, np.nonzero(I[1:] != I[:-1])[0] + 1]
+    counts = np.diff(np.r_[first, len(I)])
+    mid = P[first + counts // 2]
+    jj = np.clip(((N - mid[:, 1]) / (N - S) * G.shape[0]).astype(int), 0, G.shape[0] - 1)
+    ii = np.clip(((mid[:, 0] - W) / (E - W) * G.shape[1]).astype(int), 0, G.shape[1] - 1)
+    share = G[jj, ii].astype(np.float32) / 255.0
+    rid_of_first = I[first]
+    share_r = np.zeros(len(R), np.float32)
+    share_r[rid_of_first] = share                                  # a multi-part reach keeps its last part's value
     np.savez_compressed(BUILD / "walls.npz", lonlat=P, reach=I, start=start, hyriv=R["HYRIV_ID"].values.astype(np.int64),
-                        dest=np.array([DEST.index(x) for x in R["dest"]], np.int8),
+                        dest=np.array([DEST.index(x) for x in R["dest"]], np.int8), share=share_r,
                         iran_up=R["IRAN_UP"].values.astype(np.float32), upland=R["UPLAND_SKM"].values.astype(np.float32))
     print("walls:", len(R), "reaches,", len(P), "points")
     return dict(file="walls.npz", reaches=int(len(R)), points=int(len(P)))
@@ -325,22 +340,41 @@ def reading(sc: list[dict], pl: dict) -> None:
 # Gulf of Oman basin, are interior basins. Almost half of the country's renewable water resources are located in the
 # Persian Gulf and the Gulf of Oman basin, which only covers one fourth of the country (Table 3). On the other hand the
 # Markazi basin, covering over half of the country, has less than one third of the total renewable water resources."
-# Cross-check (not on screen): the national 45-year water balance to 1389-90 (Majlis Research Center via Donya-e-Eqtesad,
-# 21 Jun 2023) gives the Gulf basin 56,929 of 109,877 million m3 (52 %) and the Central Plateau 22,290 (20 %).
+# The second estimate (the audit of 26 Nov 2026: the two disagree, so the film shows both as a range): the national
+# 45-year water balance to water year 1389-90, renewable water by first-order basin in million m3 (Donya-e-Eqtesad no. 5758,
+# 31 Khordad 1402, relaying a Majlis Research Center report; it sums to the article's «۱۱۰میلیارد», the water made inside
+# Iran without the 4.4 billion m3 of net inflow): Gulf and Oman 56,929, Caspian 22,465, Central 22,290, Urmia 5,071,
+# Qareh Qum 1,675, Eastern Border 1,447.
 AQUASTAT = dict(caspian=(10, 15), gulf=(25, 46), urmia=(3, 5), central=(52, 29), east=(7, 2), karakum=(3, 3))
-SOURCES_BASINS = "HydroBASINS (WWF) · FAO (AQUASTAT 2008; 1997)"
+BALANCE = dict(gulf=56_929, caspian=22_465, central=22_290, urmia=5_071, karakum=1_675, east=1_447)
+# the land scenes' sources: the shares match FAO 1997 (Table 4) and the Iran Statistical Yearbook 1397 areas (via Fanack);
+# AQUASTAT 2008 rounds the same basins to 25 / 10 / 65 / 75, so it is not named for them
+SOURCES_BASINS = "HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397 (via Fanack)"
+SOURCES_WATER = "FAO AQUASTAT 2008 · Iran water balance to 1389-90 (via Donya-e-Eqtesad)"
 
 
 def water_shares(sh: dict) -> dict:
-    """The renewable water of the three destinations of the bar (AQUASTAT 2008), asserted against its land shares."""
+    """The renewable water of the bar's three parts as the range of the two official estimates (lo, hi), percent:
+    FAO AQUASTAT 2008 Table 3 and the national 45-year balance."""
     assert sum(w for _, w in AQUASTAT.values()) == 100 and sum(a for a, _ in AQUASTAT.values()) == 100
     for k, (area, _) in AQUASTAT.items():
         assert abs(area - 100 * sh[k]["share"]) <= 2.0, (k, area, sh[k]["share"])   # its areas agree with ours within 2 points
-    closed = sum(AQUASTAT[k][1] for k in ("urmia", "central", "east", "karakum"))
-    out = dict(gulf=AQUASTAT["gulf"][1], caspian=AQUASTAT["caspian"][1], closed=closed, central=AQUASTAT["central"][1])
-    assert out["gulf"] + out["caspian"] + out["closed"] == 100
-    assert 40 <= out["gulf"] <= 55 and out["central"] < 100 / 3            # «نزدیکِ نیمی» and «کمتر از یک‌سوم»
+    tot = sum(BALANCE.values())
+    assert tot == 109_877
+    closed = ("urmia", "central", "east", "karakum")
+    fao = dict(gulf=AQUASTAT["gulf"][1], caspian=AQUASTAT["caspian"][1], closed=sum(AQUASTAT[k][1] for k in closed))
+    bal = dict(gulf=round(100 * BALANCE["gulf"] / tot), caspian=round(100 * BALANCE["caspian"] / tot),
+               closed=round(100 * sum(BALANCE[k] for k in closed) / tot))
+    assert fao == dict(gulf=46, caspian=15, closed=39) and bal == dict(gulf=52, caspian=20, closed=28), (fao, bal)
+    out = {k: (min(fao[k], bal[k]), max(fao[k], bal[k])) for k in fao}
+    # what the words say must hold under both: «حدودِ نیمی» for the Gulf's basin, «حدودِ یک‌سوم» for the closed basins
+    assert all(40 <= v <= 55 for v in out["gulf"]) and all(25 <= v <= 40 for v in out["closed"])
     return out
+
+
+def rng(lo_hi) -> str:
+    lo, hi = lo_hi
+    return f"{fa(lo)} تا {fa(hi)}٪"
 
 
 def scenes(sh: dict) -> list[dict]:
@@ -349,35 +383,38 @@ def scenes(sh: dict) -> list[dict]:
     return [
         dict(key="hook", length=9.0, title="آبِ رودهای ایران // به کجا {می‌رود}؟",
              small="زمین، به رنگِ جایی که آبش به آن می‌رسد", small_at=[2.4],
-             chips=[dict(text="بلندیِ هر دیواره: وسعتِ آبریزِ رود در ایران", at=4.0)],
-             sources="HydroSHEDS (WWF) · SRTM15+ · Sentinel-2 cloudless (EOX)"),
-        dict(key="gulf", length=9.5, title="فقط {یک‌چهارمِ} ایران // به اقیانوس راه دارد",
+             chips=[dict(text="بلندیِ دیواره: وسعتِ آبریز در ایران، نه مقدارِ آب", at=4.0)],
+             sources="HydroSHEDS (WWF) · SRTM15+ · Sentinel-2 cloudless (EOX) · Natural Earth"),
+        dict(key="gulf", length=10.5, title="فقط {یک‌چهارمِ} ایران // به اقیانوس راه دارد",
              small=f"خلیج فارس و دریای عمان: {p('gulf')}٪ خاکِ ایران", small_at=[2.6], bar=[("gulf", 2.8)],
-             card_words=["خاکِ ایران، به جایی که آبش می‌رسد", "اقیانوس", p("gulf")],
+             card_words=["خاکِ ایران، به جایی که آبش می‌رسد", "خلیج فارس و دریای عمان", p("gulf")],
              pins=[("gulf", 0.8), ("oman", 1.2)], sources=SOURCES_BASINS),
-        dict(key="caspian", length=8.5, title="خزر هم {دریاچه} است",
-             small=f"{p('caspian')}٪ خاکِ ایران به خزر می‌ریزد // و خزر به هیچ اقیانوسی راه ندارد", small_at=[1.6, 3.6],
+        # land does not pour: «آبش» (its water); the Caspian's own water, not "the Caspian", reaches no ocean (the
+        # Volga-Don canal is a ship's route, not the water's)
+        dict(key="caspian", length=9.0, title="خزر هم {دریاچه} است",
+             small=f"{p('caspian')}٪ خاکِ ایران آبش به خزر می‌ریزد // و آبِ خزر به هیچ اقیانوسی نمی‌ریزد", small_at=[1.6, 3.6],
              bar=[("caspian", 1.8)], card_words=["خزر", p("caspian")],
              pins=[("caspian", 0.6)], sources=SOURCES_BASINS),
-        # «خاکِ» (land), never «آبِ ۶۳٪ ایران»: that reads as 63 % of Iran's water (the Gulf basin carries most of it)
-        dict(key="closed", length=11.0, title=f"{{{p('closed')}٪}} خاکِ ایران // آبش به هیچ دریایی نمی‌رسد",
+        # «خاکِ» (land), never «آبِ ۶۳٪ ایران»: that reads as 63 % of Iran's water (the Gulf basin carries most of it);
+        # «نه به اقیانوس، نه به خزر»: the Caspian is no sea in the film's own terms
+        dict(key="closed", length=11.5, title=f"{{{p('closed')}٪}} خاکِ ایران // آبش نه به اقیانوس می‌رسد، نه به خزر",
              small="به دریاچه‌های نمک و کویرها می‌رسد", small_at=[2.0], bar=[("closed", 2.4)],
-             card_words=["کویرها و دریاچه‌های بسته", p("closed")],
+             card_words=["حوضه‌های بسته", p("closed")],
              pins=[("urmia", 1.0), ("namak", 2.6), ("gavkhouni", 3.2), ("bakhtegan", 3.8), ("kavir", 4.4), ("lut", 5.0),
                    ("jazmurian", 5.6), ("hamun", 6.4), ("karakum", 7.0)],
              sources=SOURCES_BASINS),
         dict(key="tally", length=6.0, title=f"{{سه‌چهارمِ}} ایران // راهی به اقیانوس ندارد",
-             small=None, small_at=[], bracket=dict(at=1.0, text=f"{fa(sh['no_ocean']['pct'])}٪ بی‌راه به اقیانوس"),
-             card_words=[f"{fa(sh['no_ocean']['pct'])}٪ بی‌راه به اقیانوس"],
+             small=None, small_at=[], bracket=dict(at=1.0, text=f"{fa(sh['no_ocean']['pct'])}٪ بدونِ راه به اقیانوس"),
+             card_words=[f"{fa(sh['no_ocean']['pct'])}٪ بدونِ راه به اقیانوس"],
              sources=SOURCES_BASINS),
-        # FAO's own sentence: "Almost half of the country's renewable water resources are located in the Persian Gulf and
-        # the Gulf of Oman basin, which only covers one fourth of the country"; "the Markazi basin, covering over half of
-        # the country, has less than one third"
-        dict(key="water", length=9.5, title="اما {نزدیکِ نیمی} از آبِ ایران // در همین یک‌چهارم است",
-             small="فلاتِ مرکزی: نیمی از خاک، کمتر از یک‌سومِ آب", small_at=[3.2],
-             morph=dict(at=1.2, header="آبِ تجدیدپذیرِ ایران"),
-             card_words=["آبِ تجدیدپذیرِ ایران", fa(ws["gulf"]), fa(ws["caspian"]), fa(ws["closed"])],
-             sources="FAO AQUASTAT 2008 (renewable water, long-term)"),
+        # FAO: "Almost half of the country's renewable water resources are located in the Persian Gulf and the Gulf of
+        # Oman basin, which only covers one fourth of the country"; the national balance gives 52 %: «حدودِ نیمی» holds
+        # under both. The closed basins: 39 % (FAO) and 28 % (balance): «حدودِ یک‌سوم».
+        dict(key="water", length=10.0, title="اما {حدودِ نیمی} از آبِ ایران // در همین یک‌چهارم است",
+             small=f"حوضه‌های بسته: {p('closed')}٪ خاک، حدودِ یک‌سومِ آب", small_at=[3.4],
+             morph=dict(at=1.2, header="آبِ تجدیدپذیرِ ایران، دو برآوردِ رسمی"),
+             card_words=["آبِ تجدیدپذیرِ ایران، دو برآوردِ رسمی", rng(ws["gulf"]), rng(ws["caspian"]), rng(ws["closed"])],
+             sources=SOURCES_WATER),
         dict(key="end", length=9.0, title="اگر می‌خواهید ادامه بدهم، // {با بازنشر انگیزه بدهید}",
              small="برای کسی بفرستید که فکر می‌کند همهٔ رودها به دریا می‌ریزند", small_at=[2.0], sources=""),
     ]
@@ -385,13 +422,17 @@ def scenes(sh: dict) -> list[dict]:
 
 def tally(sh: dict) -> list[dict]:
     """The bar under the basin scenes: Iran's land by where its water ends, each part coming in with its scene (bar:
-    [(key, at)]); the water scene turns it into the renewable water of the same parts (wpct, AQUASTAT 2008)."""
+    [(key, at)]); the water scene turns it into the renewable water of the same parts, drawn at the middle of the two
+    official estimates and labelled with both (wlo, whi)."""
     ws = water_shares(sh)
-    out = [dict(key="gulf", pct=sh["gulf"]["pct"], wpct=ws["gulf"], name="اقیانوس"),
-           dict(key="caspian", pct=sh["caspian"]["pct"], wpct=ws["caspian"], name="خزر"),
-           dict(key="closed", pct=sh["closed"]["pct"], wpct=ws["closed"], name="کویرها و دریاچه‌های بسته")]
+    out = [dict(key="gulf", pct=sh["gulf"]["pct"], name="خلیج فارس // و دریای عمان"),
+           dict(key="caspian", pct=sh["caspian"]["pct"], name="خزر"),
+           dict(key="closed", pct=sh["closed"]["pct"], name="حوضه‌های بسته")]
+    for x in out:
+        lo, hi = ws[x["key"]]
+        x.update(wlo=lo, whi=hi, wmid=(lo + hi) / 2, wlabel=rng((lo, hi)))
     assert sum(x["pct"] for x in out) == 100 and out[1]["pct"] + out[2]["pct"] == sh["no_ocean"]["pct"]
-    assert sum(x["wpct"] for x in out) == 100
+    assert abs(sum(x["wmid"] for x in out) - 100) < 1e-9
     return out
 
 

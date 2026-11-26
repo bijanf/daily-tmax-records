@@ -406,8 +406,11 @@ CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 7.0, 53.6,
        ["tally", 0.0, 54.6, 31.8, 5500.0, 176.0, 55.0, 33.0], ["tally", None, *MAP],
        ["water", 2.0, 50.6, 31.0, 4700.0, 196.0, 44.0, 33.0], ["water", None, 50.4, 30.8, 4500.0, 200.0, 42.0, 33.0],
        ["end", 3.0, *MAP], ["end", None, 53.7, 31.9, 6150.0, 178.0, 53.0, 33.0]]
-# the water scene: every basin but the Gulf's dims (gain 1 -> DIM), and comes back in the end scene
-DIM, DIM_AT = 0.3, (("water", 1.0, 2.2), ("end", 0.2, 1.4))
+# (the water scene once dimmed the other basins and sank their walls; the audit of 26 Nov 2026 found that misleading,
+# the Caspian's basin being wetter than the average, and the walls' height a stated measure of land: nothing changes now)
+# the walls: neutral until their basin's colour front passes them, then that basin's colour (walls are land, not water)
+WALL_NEUTRAL = dict(day="#F3EDE3", dark="#AEB4BC")
+WALL_SHADE = dict(day=0.78, dark=1.0)                           # day: the basin's colour a little darker than the ground's
 # when each destination's colour runs up its rivers: (scene, start, end) in seconds into the scene
 FRONTS = dict(gulf=("gulf", 0.4, 3.8), caspian=("caspian", 0.3, 3.3), urmia=("closed", 0.6, 2.6), central=("closed", 2.0, 6.0),
               east=("closed", 5.6, 7.6), karakum=("closed", 6.4, 8.4))
@@ -427,8 +430,7 @@ def clock(F):
     at = lambda k, dt: st[k]["start"] + (st[k]["length"] if dt is None else dt)
     cam = [[at(k, dt), *v] for k, dt, *v in CAM]
     fronts = {d: (at(k, a), at(k, b)) for d, (k, a, b) in FRONTS.items()}
-    dims = [(at(k, a), at(k, b)) for k, a, b in DIM_AT]
-    return cam, fronts, (at(GROW[0], GROW[1]), at(GROW[0], GROW[2])), dims
+    return cam, fronts, (at(GROW[0], GROW[1]), at(GROW[0], GROW[2]))
 
 
 def keyed(keys, t: float):
@@ -475,12 +477,15 @@ def film_main(a):
     ter.mesh(film_ground_material(a.look))
     walls = Walls(ter, wall_material(a.look))
     h_full = wall_height(walls)
-    gulf_wall = walls.W["dest"] == P["dest"].index("gulf")
-    dcol = np.array([lin(P["colours"][P["dest"][k]][1]) for k in walls.W["dest"]], np.float32)
-    water = np.tile(np.array(lin("#1F5A8C"), np.float32), (len(h_full), 1))
-    walls.set_colours(water if a.look == "day" else dcol)
+    li = 0 if a.look == "day" else 1
+    shade = WALL_SHADE[a.look]
+    dcol = np.array([lin(P["colours"][P["dest"][k]][li]) for k in walls.W["dest"]], np.float32)
+    dcol[:, :3] *= shade ** 2.2
+    neutral = np.array(lin(WALL_NEUTRAL[a.look]), np.float32)
+    wshare = walls.W["share"].astype(np.float64)
+    wdest = walls.W["dest"]
     cam = camera(sc)
-    cam_keys, fronts, grow, dims = clock(F)
+    cam_keys, fronts, grow = clock(F)
     scenes = {s["key"]: s for s in F["scenes"]}
     keys = a.scene or [s["key"] for s in F["scenes"]]
     for key in keys:
@@ -496,15 +501,14 @@ def film_main(a):
             t = S["start"] + k / F["fps"]
             v = keyed(cam_keys, t)
             look_at(cam, ter, v)
+            fr = np.zeros(len(P["dest"]))
             for d, (t0, t1) in fronts.items():
-                set_value(f"front_{d}", 1.12 * ease(seg(t, t0, t1)))
-            down, up = dims
-            g = 1.0 - (1.0 - DIM) * (ease(seg(t, *down)) - ease(seg(t, *up)))
-            for d in P["dest"]:
-                set_value(f"gain_{d}", 1.0 if d == "gulf" else g)
-            # the water scene: the walls outside the Gulf's basin sink to a third, so its rivers carry the line
-            sink = 1.0 - 0.67 * (1.0 - g) / (1.0 - DIM)
-            walls.set_heights(h_full * ease(seg(t, *grow)) * np.where(gulf_wall, 1.0, sink))
+                fr[P["dest"].index(d)] = 1.12 * ease(seg(t, t0, t1))
+                set_value(f"front_{d}", fr[P["dest"].index(d)])
+            # each wall takes its basin's colour as the ground's front passes it (the same share and softness as the shader)
+            rev = np.clip((fr[wdest] - wshare) / 0.10, 0.0, 1.0)[:, None].astype(np.float32)
+            walls.set_colours(neutral[None, :] * (1 - rev) + dcol * rev)
+            walls.set_heights(h_full * ease(seg(t, *grow)))
             pins = {p: project(sc, cam, ter, F["places"][p]["lon"], F["places"][p]["lat"], 2.0) for p, _ in S.get("pins", [])}
             (out / f"{k:05d}.json").write_text(json.dumps(pins))
             sc.render.filepath = str(f)

@@ -6,6 +6,11 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
 const fa = s => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+// «٪» on the same side everywhere: Persian digits at the start of a line are read as European numbers by the bidi rules
+// and the sign lands on their right; after a letter they are Arabic numbers and it lands on their left (the audit, 26 Nov
+// 2026). An Arabic Letter Mark before a line that starts with a digit (or with a {key} that does) makes every one Arabic.
+const ALM = "؜";
+const bidi = s => /^[{]?[۰-۹0-9]/.test(s) ? ALM + s : s;
 function el(tag, cls, parent, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; }
 function css(e, o) { for (const k in o) e.style[k] = typeof o[k] === "number" && k !== "zIndex" && k !== "opacity" ? o[k] + "px" : String(o[k]); return e; }
 function marked(parent, s) { s.split(/(\{[^}]*\})/).forEach(p => { if (!p) return; if (p[0] === "{") el("span", "key", parent, p.slice(1, -1)); else parent.appendChild(document.createTextNode(p)); }); }
@@ -48,7 +53,8 @@ async function main() {
   const TL = F && F.tally ? F.tally : [];
   const tcard = el("div", "tally", stage), tbar = el("div", "tbar", tcard), tparts = [], tlabs = [];
   const tnums = [];
-  TL.forEach(x => { tparts.push(el("i", null, tbar)); const l = el("div", "tl", tcard); tnums.push(el("b", "num", l, fa(x.pct) + "٪")); el("span", null, l, x.name); tlabs.push(l); });
+  TL.forEach(x => { tparts.push(el("i", null, tbar)); const l = el("div", "tl", tcard); tnums.push(el("b", "num", l, ALM + fa(x.pct) + "٪"));
+    x.name.split(" // ").forEach(n => el("span", null, l, n)); tlabs.push(l); });
   const tnote = el("div", "tnote", tcard, "خاکِ ایران، به جایی که آبش می‌رسد");
   const brk = el("div", "brk", tcard), brkt = el("div", "brkt", tcard, "");
   const chips = [0, 1].map(() => el("div", "chip", stage, ""));
@@ -60,8 +66,8 @@ async function main() {
   function setWords(s, i) {
     const k = s.key + ":" + i;
     if (hc.dataset.k !== k) {
-      hc.dataset.k = k; hc.innerHTML = ""; s.title.split(" // ").forEach(x => marked(el("span", "line", hc), x));
-      sc.innerHTML = ""; (s.small ? s.small.split(" // ") : []).forEach(x => el("span", "s", sc, x));
+      hc.dataset.k = k; hc.innerHTML = ""; s.title.split(" // ").forEach(x => marked(el("span", "line", hc), bidi(x)));
+      sc.innerHTML = ""; (s.small ? s.small.split(" // ") : []).forEach(x => el("span", "s", sc, bidi(x)));
       smc.style.display = s.small ? "flex" : "none";
       // long lines get smaller until they fit the 828 px column (headline 64 -> 46 px, small lines 38 -> 28 px)
       const ls = [...hc.children]; let hf = 64; ls.forEach(e => { e.style.fontSize = ""; e.style.lineHeight = ""; });
@@ -109,17 +115,19 @@ async function main() {
     if (W.smalls.length && smc.style.opacity === "1") placed.push(boxOf(sc));
     (S.pins || []).forEach(([k, at]) => pin(k, P[k], easeOut(seg(dt, at, at + 0.5)), W.bottom + 70, placed));
     // chips: the hook's note on what the walls are, low on the page where the bar will later stand
-    (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)); const e = chips[j]; e.textContent = c.text;
+    (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)); const e = chips[j]; e.textContent = bidi(c.text);
       css(e, { display: a > 0 ? "block" : "none", opacity: a, top: 1430 + 66 * j }); css(e, { left: 984 - e.offsetWidth }); });
     if (TL.length && t >= TL[0].at - 0.5 && S.key !== "end") {
       css(tcard, { display: "block", opacity: easeOut(seg(t, TL[0].at - 0.5, TL[0].at)) });
-      // the water scene turns the land's bar into the water's (AQUASTAT): widths and numbers move together
+      // the water scene turns the land's bar into the water's: each part's width moves to the middle of the two official
+      // estimates (FAO AQUASTAT 2008 and the national balance), its number cross-fades from the land's percent to both
       const M = S.morph, m = M ? easeOut(seg(dt, M.at, M.at + 1.4)) : 0;
       let acc = 0; const BW = 744;
-      TL.forEach((x, j) => { const pct = x.pct + (x.wpct - x.pct) * m, w = BW * pct / 100, grow = easeOut(seg(t, x.at, x.at + 0.8));
+      TL.forEach((x, j) => { const pct = x.pct + (x.wmid - x.pct) * m, w = BW * pct / 100, grow = easeOut(seg(t, x.at, x.at + 0.8));
         const pal = F.palette[window.LOOK || F.look], col = x.key === "closed" ? pal.central : pal[x.key];
         css(tparts[j], { right: acc, width: Math.max(0, w * grow - 4), background: col });
-        tnums[j].textContent = fa(Math.round(pct)) + "٪";
+        tnums[j].textContent = m > 0.5 ? ALM + x.wlabel : ALM + fa(x.pct) + "٪";
+        tnums[j].style.opacity = (M ? Math.abs(2 * m - 1) : 1).toFixed(3);
         const lw = tlabs[j].offsetWidth;
         css(tlabs[j], { right: Math.max(0, Math.min(BW - lw, acc + w / 2 - lw / 2)) + 30, opacity: easeOut(seg(t, x.at + 0.4, x.at + 0.9)) });
         acc += w; });
@@ -127,7 +135,7 @@ async function main() {
       // the tally scene: a bracket over the parts that never reach the ocean
       const B = S.bracket, q = B ? easeOut(seg(dt, B.at, B.at + 0.5)) : 0;
       tnote.style.opacity = (M ? Math.abs(2 * m - 1) : 1 - q).toFixed(3);
-      if (B) { const w0 = BW * TL[0].pct / 100; brkt.textContent = B.text;
+      if (B) { const w0 = BW * TL[0].pct / 100; brkt.textContent = bidi(B.text);
         css(brk, { display: "block", left: 30, width: BW - w0 - 4, opacity: q });
         css(brkt, { display: "block", left: 30 + (BW - w0) / 2 - brkt.offsetWidth / 2, opacity: q }); }
       else { brk.style.display = brkt.style.display = "none"; }
@@ -135,6 +143,7 @@ async function main() {
       L.forEach((a, m) => L.forEach((b, n) => { if (n > m && touch(a, b, 4)) window.OVERLAP = (window.OVERLAP || 0) + 1; }));
     }
     src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
+    if (S.sources && boxOf(src).left < 40) window.OVERLAP = (window.OVERLAP || 0) + 1;      // the line must stay on the page
     return i;
   };
 
