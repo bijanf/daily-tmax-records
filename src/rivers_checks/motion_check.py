@@ -3,6 +3,7 @@ frames of a draft, with every jump more than 4x the film's median that is not at
 dissolve) listed with its time; also the audio stream's presence and the film's length against film.json.
 
     python -I src/rivers_checks/motion_check.py outputs/onebit/rivers/rivers_fa_day_720p.mp4
+    python -I src/rivers_checks/motion_check.py outputs/onebit/lakes/lakes_fa_day_720p.mp4 outputs/onebit/lakes/film.json
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main() -> None:
     video = Path(sys.argv[1])
-    F = json.loads((ROOT / "outputs" / "onebit" / "rivers" / "film.json").read_text(encoding="utf-8"))
+    film = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "outputs" / "onebit" / "rivers" / "film.json"   # lakes_fa: its own
+    F = json.loads(film.read_text(encoding="utf-8"))
     probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(video)],
                                       capture_output=True, text=True, check=True).stdout)
     streams = {s["codec_type"]: s for s in probe["streams"]}
