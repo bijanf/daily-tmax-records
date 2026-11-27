@@ -30,8 +30,9 @@ import onebit_score_air_light as light  # noqa: E402
 import onebit_score_cycles_doc as doc  # noqa: E402  (whoosh, wash, tick, Mix)
 
 ROOT = Path(__file__).resolve().parents[1]
-FILM = ROOT / "outputs" / "onebit" / "rivers" / "film.json"
-BASE = "rivers_fa"
+import os
+FILM = Path(os.environ.get("RIVERS_FILM", ROOT / "outputs" / "onebit" / "rivers" / "film.json"))   # lakes_fa: its own
+BASE = os.environ.get("RIVERS_BASE", "rivers_fa")
 SR = kit.SR
 LUFS, MASTER_TP, TP_AAC = doc.LUFS, doc.MASTER_TP, doc.TP_AAC      # -16 LUFS, the level the owner heard last
 MODE = "shur"                                          # D, E-koron, F, G, A, Bb, C
@@ -60,7 +61,12 @@ def layer(mx, c: dict, film: dict) -> None:
     for j, step in enumerate((0, 4, 7)):
         put(kit.santur(hz(step % 7, 1 + step // 7), dur=2.6, vel=0.10, t60=2.2, detune=2.0, spread=0.35, bright=0.35), 0.05 + 0.1 * j, 1.0, 0.3 - 0.3 * j)
     put(kit.santur(hz(4, 1), dur=2.2, vel=0.12, t60=1.8, detune=2.0, spread=0.3, bright=0.35), h0 + sc["hook"]["small_at"][-1])
-    for key, runs in FRONTS.items():                                         # each colour running up its rivers
+    runs_by_scene = {k: v for k, v in FRONTS.items()}
+    if "blender" in film:                                                    # a film with its own colour keys (lakes_fa)
+        runs_by_scene = {}
+        for d, (k, a, b) in film["blender"].get("fronts", {}).items():
+            runs_by_scene.setdefault(k, []).append((d, a, b))
+    for key, runs in runs_by_scene.items():                                  # each colour running up its rivers
         if key not in c:
             continue
         t0 = c[key][0]
@@ -69,6 +75,12 @@ def layer(mx, c: dict, film: dict) -> None:
             put(kit.santur(hz((2 * j) % 7, 1), dur=2.0, vel=0.10, t60=1.6, detune=2.0, spread=0.3, bright=0.3), t0 + a + 0.05, 1.0, 0.2 - 0.15 * j)
     for s in film["scenes"]:                                                 # each name on the map, each part of the bar
         t0 = c[s["key"]][0]
+        if "sat" in s:                                                       # a satellite wipe: the water going, then
+            a, b = s["sat"]["wipe"]                                          # a low note under the dry picture
+            put(doc.whoosh(rng, b - a + 0.3, 0.13, 900.0, 220.0), t0 + a)
+            put(kit.santur(hz(0, 0), dur=3.0, vel=0.12, t60=2.6, detune=2.0, spread=0.4, bright=0.2), t0 + b)
+            if "then" in s["sat"]:                                           # Urmia's 1405: a brighter note as water comes back
+                put(kit.santur(hz(4, 1), dur=2.4, vel=0.11, t60=2.0, detune=2.0, spread=0.3, bright=0.35), t0 + s["sat"]["then_at"][0])
         for j, (_, at) in enumerate(s.get("pins", [])):
             step = (7, 5, 4, 2, 4, 5, 7, 4, 2)[j % 9]
             put(kit.santur(hz(step % 7, 1 + step // 7), dur=1.4, vel=0.07, t60=1.1, detune=2.0, spread=0.3, bright=0.3), t0 + at, 1.0, 0.25 if j % 2 else -0.25)
