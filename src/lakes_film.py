@@ -61,7 +61,7 @@ def scenes(sh: dict) -> list[dict]:
              small=f"{closed}٪ خاکِ ایران آبش به سوی دریاچه یا کویری بسته می‌رود", small_at=[2.6],
              chips=[dict(text=walls, at=4.4)],
              pins=[("bakhtegan", 1.0), ("urmia", 1.4), ("gavkhouni", 1.8), ("namak", 2.4), ("jazmurian", 3.0), ("hamun", 3.6)],
-             sources="HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397"),
+             sources="HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397 (via Fanack)"),
         # the chip stays on through the cut: the close view stands tall blue walls over a dry Bakhtegan (W1)
         dict(key="logic", length=11.0, title="دریاچه، {آخرِ صف} است",
              small="آبی را می‌گیرد که بالادست باقی بگذارد // کم‌بارشی و برداشت، هر دو از سهمش کم می‌کنند",
