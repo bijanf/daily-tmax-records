@@ -428,12 +428,15 @@ def wall_height(walls) -> np.ndarray:
 
 
 def clock(F):
-    """CAM, FRONTS and GROW in film seconds, from the scenes' starts in film.json."""
+    """CAM, FRONTS and GROW in film seconds, from the scenes' starts in film.json; a film may bring its own (its
+    "blender" section: cam, fronts, grow), as the drying-lakes version (src/lakes_film.py) does."""
     st = {s["key"]: s for s in F["scenes"]}
     at = lambda k, dt: st[k]["start"] + (st[k]["length"] if dt is None else dt)
-    cam = [[at(k, dt), *v] for k, dt, *v in CAM]
-    fronts = {d: (at(k, a), at(k, b)) for d, (k, a, b) in FRONTS.items()}
-    return cam, fronts, (at(GROW[0], GROW[1]), at(GROW[0], GROW[2]))
+    own = F.get("blender", {})
+    cam = [[at(k, dt), *v] for k, dt, *v in own.get("cam", CAM)]
+    fronts = {d: (at(k, a), at(k, b)) for d, (k, a, b) in own.get("fronts", FRONTS).items()}
+    g = own.get("grow", GROW)
+    return cam, fronts, (at(g[0], g[1]), at(g[0], g[2]))
 
 
 def keyed(keys, t: float):
@@ -471,7 +474,8 @@ def project(sc, cam, ter: Terrain, lon: float, lat: float, above_km: float = 0.0
 
 
 def film_main(a):
-    F = json.loads((BUILD / "film.json").read_text(encoding="utf-8"))
+    FD = Path(a.film_dir) if a.film_dir else BUILD                 # the film: its clock, and where its frames go
+    F = json.loads((FD / "film.json").read_text(encoding="utf-8"))
     sc = setup_scene(a.samples)
     sc.render.resolution_percentage = a.pct
     sun = world(sc, a.look)
@@ -490,11 +494,12 @@ def film_main(a):
     cam = camera(sc)
     cam_keys, fronts, grow = clock(F)
     scenes = {s["key"]: s for s in F["scenes"]}
-    keys = a.scene or [s["key"] for s in F["scenes"]]
+    # the scenes Blender draws: all of them, or those a film names (the drying-lakes film's satellite scenes are pages)
+    keys = a.scene or F.get("blender", {}).get("blender_scenes") or [s["key"] for s in F["scenes"]]
     for key in keys:
         S = scenes[key]
         n = round(S["length"] * F["fps"])
-        out = BUILD / ("preview" if a.preview else f"frames_{a.look}") / key
+        out = FD / ("preview" if a.preview else f"frames_{a.look}") / key
         out.mkdir(parents=True, exist_ok=True)
         step = a.every
         for k in range(0, n, step):
@@ -504,6 +509,7 @@ def film_main(a):
             t = S["start"] + k / F["fps"]
             v = keyed(cam_keys, t)
             look_at(cam, ter, v)
+            bpy.context.view_layer.update()          # the camera's matrix now, so the pins project with THIS frame's camera
             fr = np.zeros(len(P["dest"]))
             for d, (t0, t1) in fronts.items():
                 fr[P["dest"].index(d)] = 1.12 * ease(seg(t, t0, t1))
@@ -538,6 +544,7 @@ def main():
         ap.add_argument("--preview", action="store_true")
         ap.add_argument("--force", action="store_true")
         ap.add_argument("--neutral", default=None, help="test: the walls' neutral colour, e.g. #66737E")
+        ap.add_argument("--film-dir", dest="film_dir", default=None, help="another film's folder (its film.json, frames)")
         ap.add_argument("--wall-colour", dest="wall_colour", default="blue", choices=["blue", "basin"],
                         help="blue: dark blue throughout (the owner, 27 Nov 2026); basin: neutral, then the basin's colour")
         film_main(ap.parse_args(argv))
