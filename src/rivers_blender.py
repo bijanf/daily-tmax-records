@@ -411,6 +411,9 @@ CAM = [["hook", 0.0, 52.2, 31.2, 3900.0, 200.0, 34.0, 33.0], ["hook", 7.0, 53.6,
 # the walls: neutral until their basin's colour front passes them, then that basin's colour (walls are land, not water)
 WALL_NEUTRAL = dict(day="#66737E", dark="#AEB4BC")         # day: slate (cream on the pale ground was washed out)
 WALL_SHADE = dict(day=0.78, dark=1.0)                           # day: the basin's colour a little darker than the ground's
+# the owner, 27 Nov 2026: "shall the river column ... not always be in dark blue color?" — yes: dark blue throughout (the
+# blue of look still A); the hook's chip says «نه مقدارِ آب», which the audit accepted on its own for the walls' meaning
+WALL_BLUE = "#1F5A8C"
 # when each destination's colour runs up its rivers: (scene, start, end) in seconds into the scene
 FRONTS = dict(gulf=("gulf", 0.4, 3.8), caspian=("caspian", 0.3, 3.3), urmia=("closed", 0.6, 2.6), central=("closed", 2.0, 6.0),
               east=("closed", 5.6, 7.6), karakum=("closed", 6.4, 8.4))
@@ -505,9 +508,14 @@ def film_main(a):
             for d, (t0, t1) in fronts.items():
                 fr[P["dest"].index(d)] = 1.12 * ease(seg(t, t0, t1))
                 set_value(f"front_{d}", fr[P["dest"].index(d)])
-            # each wall takes its basin's colour as the ground's front passes it (the same share and softness as the shader)
-            rev = np.clip((fr[wdest] - wshare) / 0.10, 0.0, 1.0)[:, None].astype(np.float32)
-            walls.set_colours(neutral[None, :] * (1 - rev) + dcol * rev)
+            if a.wall_colour == "blue":                 # the owner's choice: dark blue throughout
+                if k == 0 or not getattr(walls, "_blue", False):
+                    walls.set_colours(np.tile(np.array(lin(WALL_BLUE), np.float32), (len(h_full), 1)))
+                    walls._blue = True
+            else:
+                # each wall takes its basin's colour as the ground's front passes it (same share and softness as the shader)
+                rev = np.clip((fr[wdest] - wshare) / 0.10, 0.0, 1.0)[:, None].astype(np.float32)
+                walls.set_colours(neutral[None, :] * (1 - rev) + dcol * rev)
             walls.set_heights(h_full * ease(seg(t, *grow)))
             pins = {p: project(sc, cam, ter, F["places"][p]["lon"], F["places"][p]["lat"], 2.0) for p, _ in S.get("pins", [])}
             (out / f"{k:05d}.json").write_text(json.dumps(pins))
@@ -530,6 +538,8 @@ def main():
         ap.add_argument("--preview", action="store_true")
         ap.add_argument("--force", action="store_true")
         ap.add_argument("--neutral", default=None, help="test: the walls' neutral colour, e.g. #66737E")
+        ap.add_argument("--wall-colour", dest="wall_colour", default="blue", choices=["blue", "basin"],
+                        help="blue: dark blue throughout (the owner, 27 Nov 2026); basin: neutral, then the basin's colour")
         film_main(ap.parse_args(argv))
         return
     ap = argparse.ArgumentParser()
