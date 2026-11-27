@@ -279,7 +279,7 @@ def shares() -> dict:
 
 # the places named on the map: (lon, lat, name, water?) lakes snap to the GSHHG water body nearest the point (20 km)
 PLACES = dict(
-    gulf=(51.6, 27.4, "خلیج فارس", False), oman=(58.4, 25.2, "دریای عمان", False), caspian=(51.0, 38.6, "دریای خزر", False),
+    gulf=(51.6, 27.4, "خلیج فارس", False), oman=(58.4, 25.2, "دریای عمان", False), caspian=(51.0, 38.6, "دریای کاسپین", False),
     urmia=(45.45, 37.75, "دریاچهٔ ارومیه", True), namak=(51.82, 34.71, "دریاچهٔ نمک", True), gavkhouni=(52.87, 32.16, "گاوخونی", True),
     bakhtegan=(53.95, 29.40, "بختگان", True), jazmurian=(58.82, 27.42, "جازموریان", False), lut=(58.60, 30.55, "لوت", False),
     kavir=(54.40, 34.60, "دشت کویر", False), hamun=(61.25, 31.30, "هامون", True), karakum=(60.0, 38.0, "قره‌قوم", False))
@@ -392,13 +392,13 @@ def scenes(sh: dict) -> list[dict]:
              pins=[("gulf", 0.8), ("oman", 1.2)], sources=SOURCES_BASINS),
         # land does not pour: «آبش» (its water); the Caspian's own water, not "the Caspian", reaches no ocean (the
         # Volga-Don canal is a ship's route, not the water's)
-        dict(key="caspian", length=9.0, title="خزر هم {دریاچه} است",
-             small=f"{p('caspian')}٪ خاکِ ایران آبش به خزر می‌ریزد // و آبِ خزر به هیچ اقیانوسی نمی‌ریزد", small_at=[1.6, 3.6],
-             bar=[("caspian", 1.8)], card_words=["خزر", p("caspian")],
+        dict(key="caspian", length=9.0, title="کاسپین هم {دریاچه} است",
+             small=f"{p('caspian')}٪ خاکِ ایران آبش به کاسپین می‌ریزد // و آبِ کاسپین به هیچ اقیانوسی نمی‌ریزد", small_at=[1.6, 3.6],
+             bar=[("caspian", 1.8)], card_words=["کاسپین", p("caspian")],
              pins=[("caspian", 0.6)], sources=SOURCES_BASINS),
         # «خاکِ» (land), never «آبِ ۶۳٪ ایران»: that reads as 63 % of Iran's water (the Gulf basin carries most of it);
-        # «نه به اقیانوس، نه به خزر»: the Caspian is no sea in the film's own terms
-        dict(key="closed", length=11.5, title=f"{{{p('closed')}٪}} خاکِ ایران // آبش نه به اقیانوس می‌رسد، نه به خزر",
+        # «نه به اقیانوس، نه به کاسپین»: the Caspian is no sea in the film's own terms
+        dict(key="closed", length=11.5, title=f"{{{p('closed')}٪}} خاکِ ایران // آبش نه به اقیانوس می‌رسد، نه به کاسپین",
              small="به دریاچه‌های نمک و کویرها می‌رسد", small_at=[2.0], bar=[("closed", 2.4)],
              card_words=["حوضه‌های بسته", p("closed")],
              pins=[("urmia", 1.0), ("namak", 2.6), ("gavkhouni", 3.2), ("bakhtegan", 3.8), ("kavir", 4.4), ("lut", 5.0),
@@ -427,7 +427,7 @@ def tally(sh: dict) -> list[dict]:
     official estimates and labelled with both (wlo, whi)."""
     ws = water_shares(sh)
     out = [dict(key="gulf", pct=sh["gulf"]["pct"], name="خلیج فارس // و دریای عمان"),
-           dict(key="caspian", pct=sh["caspian"]["pct"], name="خزر"),
+           dict(key="caspian", pct=sh["caspian"]["pct"], name="کاسپین"),
            dict(key="closed", pct=sh["closed"]["pct"], name="حوضه‌های بسته")]
     for x in out:
         lo, hi = ws[x["key"]]

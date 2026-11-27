@@ -19,7 +19,7 @@ function svg(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag
 const boxOf = e => e.getBoundingClientRect();
 const touch = (a, b, pad = 6) => a.left < b.right + pad && b.left < a.right + pad && a.top < b.bottom + pad && b.top < a.bottom + pad;
 
-const NAMES = { gulf: "خلیج فارس و دریای عمان", caspian: "دریای خزر", urmia: "دریاچهٔ ارومیه",
+const NAMES = { gulf: "خلیج فارس و دریای عمان", caspian: "دریای کاسپین", urmia: "دریاچهٔ ارومیه",
   central: "کویرهای فلات مرکزی", east: "هامون‌های مرزِ شرق", karakum: "قره‌قوم (ترکمنستان)" };
 const ORDER = ["gulf", "central", "caspian", "east", "urmia", "karakum"];
 // which side of its dot each name sits (fixed, so names never jump as the camera moves; overlaps are counted below)
