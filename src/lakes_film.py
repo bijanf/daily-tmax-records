@@ -3,16 +3,24 @@ Blender keys of its map scenes, written to outputs/onebit/lakes/film.json. The o
 the drying lakes", after asking why it should matter that Iran's water does not reach the ocean. The Hamoun reel's most
 liked comment asked who withheld the water of the lakes with no neighbour upstream; this film's answer is the map.
 
-What it may say (and why):
-- Pictures: dated satellite pictures only (src/lakes_pictures.py; no area from our classifier, which reads salt as water).
-- Urmia: autumn 1404 the lowest level on record; in 1405 part of it came back (West Azerbaijan Regional Water Co., as
-  checked for the Urmia 2 reel against NASA's altimetry).
-- «سه‌چهارمِ ایران»: 74 % of Iran's land drains to no ocean (rivers3d.shares, audited twice).
-- No other country upstream of Bakhtegan, Urmia and Gavkhouni: 100 %, 99.3 % and 100 % of their basins lie in Iran
-  (src/rivers_checks/lakes_basins.py).
-- Cause: both low rain and withdrawal take from the lake's share, no weights (the owner's public answer under the Hamoun
-  reel: "drought and withdrawal together, shares contested"; CRU rain over these basins 1971-2000 to 2001-2025: -6, -2
-  and -8 %, but warming raises evaporation and runoff answers rain more than in proportion).
+What it may say (and why; the independent audit of 27 Nov 2026, checks/lakes_number_audit.md, and its fixes):
+- Pictures: dated satellite pictures only (src/lakes_pictures.py; no area from our classifier, which reads salt as water),
+  each year's own pixels from every Landsat path that sees the lake (P3: Tashk's «۱۴۰۵» had been 1404's), scenes of
+  20 Aug-10 Oct, so «اواخرِ تابستان و اوایلِ پاییز» (P4: 21 Aug 2026 is 30 Mordad, 8 Oct 16 Mehr).
+- Urmia: Aban 1404 the lowest level on record, 1,269.44 m (the Dept. of Environment of West Azerbaijan, Aftab News,
+  19 Khordad 1405, which says «حداقل تراز»; so «تراز», not «سطح», which reads as area); in 1405 part of it came back,
+  1,270.60 m in mid-Aban 1405, +1.16 m (West Azerbaijan Regional Water Co., IRIB, 20 Aban 1405).
+- «۶۳٪»: the land whose water runs to a closed lake or desert (Urmia, the central plateau, the east, the Karakum; the
+  colours the map draws). Not 74 %: that counts the Caspian as a closed lake, while the film calls it a sea
+  («دریای کاسپین») and leaves its basin uncoloured (M2). «می‌رود», not «می‌رسد»: the route, not today's arrival (M3).
+- The walls are catchment area, not water: the chip says so in both scenes that stand on them close (W1).
+- No other country upstream of Bakhtegan and Gavkhouni: 100 % of both basins in Iran by both borders (the Kuhrang
+  tunnels' Karun water is Iranian too); Urmia's basin over 98 % in Iran (98.7 % GMT DCW, 99.3 % Natural Earth), so not
+  «هیچ کشوری» for Urmia (src/rivers_checks/lakes_basins.py).
+- The lake gets the water upstream leaves, with no «فقط» (rain falls on the lake too, L1). Cause: both low rain and
+  withdrawal take from the lake's share, no weights (the owner's public answer under the Hamoun reel: "drought and
+  withdrawal together, shares contested"; CRU rain over these basins 1971-2000 to 2001-2025: -6, -2 and -8 %, but
+  warming raises evaporation and runoff answers rain more than in proportion).
 
     python -I src/lakes_film.py
 """
@@ -33,25 +41,30 @@ PICS = BUILD / "pics"
 
 
 def scenes(sh: dict) -> list[dict]:
-    no_ocean = R.fa(sh["no_ocean"]["pct"])
-    assert no_ocean == "۷۴"
+    closed = R.fa(sh["closed"]["pct"])                      # the closed basins the map colours, not the Caspian (M2)
+    assert closed == "۶۳" and sh["closed"]["pct"] + sh["caspian"]["pct"] + sh["gulf"]["pct"] == 100
+    walls = "بلندیِ دیواره: وسعتِ آبریز در ایران، نه مقدارِ آب"        # W1: as the rivers reel's hook chip
     return [
-        dict(key="hook", length=7.0, sat=dict(before="bakhtegan_1996", after="bakhtegan_2026", wipe=(0.8, 2.6),
+        dict(key="hook", length=7.5, sat=dict(before="bakhtegan_1996", after="bakhtegan_2026", wipe=(0.8, 2.6),
                                               before_label="۱۳۷۵", after_label="۱۴۰۵"),
-             title="آبِ {بختگان} کجا رفت؟", small="دریاچه‌های بختگان و طشک، فارس // تصویرِ ماهواره، اواخرِ تابستان",
+             title="آبِ {بختگان} کجا رفت؟",
+             small="دریاچه‌های بختگان و طشک، فارس // تصویرِ ماهواره، اواخرِ تابستان و اوایلِ پاییز",
              small_at=[1.0, 2.8], sources="Landsat 5, 8, 9 (USGS, via Microsoft Planetary Computer)"),
-        dict(key="urmia", length=8.5, sat=dict(before="urmia_1998", after="urmia_2025", then="urmia_2026", wipe=(0.4, 2.0),
-                                               then_at=(5.0, 6.0), before_label="۱۳۷۷", after_label="۱۴۰۴",
+        # the full lake of 1377 stays a whole second before the wipe (it was 0.4 s, too short to read the year)
+        dict(key="urmia", length=8.5, sat=dict(before="urmia_1998", after="urmia_2025", then="urmia_2026", wipe=(1.0, 2.6),
+                                               then_at=(5.2, 6.2), before_label="۱۳۷۷", after_label="۱۴۰۴",
                                                then_label="۱۴۰۵"),
-             title="{ارومیه} هم", small="پاییزِ ۱۴۰۴: کمترین سطحِ ثبت‌شده // ۱۴۰۵: بخشی برگشت",
-             small_at=[2.2, 5.4], sources="Landsat (USGS) · West Azerbaijan Regional Water Co."),
-        dict(key="map", length=10.0, title="آبِ این دریاچه‌ها // {راهی به دریا} ندارد",
-             small=f"در {no_ocean}٪ خاکِ ایران، آب به دریاچه یا کویری بسته می‌رسد", small_at=[2.6],
+             title="{ارومیه} هم", small="آبانِ ۱۴۰۴: کمترین ترازِ ثبت‌شده // ۱۴۰۵: بخشی برگشت",
+             small_at=[2.6, 5.4], sources="Landsat (USGS) · W. Azerbaijan Regional Water Co. & Dept. of Environment"),
+        dict(key="map", length=11.5, title="آبِ این دریاچه‌ها // {راهی به دریا} ندارد",
+             small=f"آبِ {closed}٪ خاکِ ایران به سوی دریاچه یا کویری بسته می‌رود", small_at=[2.6],
+             chips=[dict(text=walls, at=4.4)],
              pins=[("bakhtegan", 1.0), ("urmia", 1.4), ("gavkhouni", 1.8), ("namak", 2.4), ("jazmurian", 3.0), ("hamun", 3.6)],
              sources="HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397"),
-        dict(key="logic", length=10.0, title="دریاچه، {آخرِ صف} است",
-             small="فقط آبی را می‌گیرد که بالادست باقی بگذارد // کم‌بارشی و برداشت، هر دو از سهمش کم می‌کنند",
-             small_at=[1.4, 4.4], pins=[("bakhtegan", 0.6)], sources="HydroRIVERS (WWF)"),
+        # the chip stays on through the cut: the close view stands tall blue walls over a dry Bakhtegan (W1)
+        dict(key="logic", length=11.0, title="دریاچه، {آخرِ صف} است",
+             small="آبی را می‌گیرد که بالادست باقی بگذارد // کم‌بارشی و برداشت، هر دو از سهمش کم می‌کنند",
+             small_at=[1.4, 4.4], chips=[dict(text=walls, at=-1.0)], pins=[("bakhtegan", 0.6)], sources="HydroRIVERS (WWF)"),
         # Bakhtegan's and Gavkhouni's basins lie wholly in Iran by both borders (Natural Earth, GMT's DCW); Urmia's
         # 98.7 % (DCW) to 99.3 % (Natural Earth): HydroSHEDS puts a strip of 378-679 km2 on the Turkish side, so Urmia
         # gets «بیش از ۹۸٪», not «هیچ کشوری» (src/rivers_checks/lakes_basins.py, 27 Nov 2026)

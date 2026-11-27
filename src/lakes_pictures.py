@@ -2,7 +2,7 @@
 (clip(rgb / 0.55, 0, 1) ** (1 / 1.8), as the Urmia 2 reel), each picture resampled so that a kilometre east is as
 long as a kilometre north (cos latitude), pixels a year never saw clear filled from the other year of its pair.
 
-    Bakhtegan and Tashk   data/lakes/bakhtegan/colour_<year>.npz (src/get_lakes.py), late summer (20 Aug-10 Oct)
+    Bakhtegan and Tashk   data/lakes/bakhtegan/colour_<year>.npz (src/get_lakes.py), 20 Aug-10 Oct, every path
     Urmia                 data/urmia/colour_<year>.npz (src/get_urmia.py), late summer, the median of its layers
     Hamun                 data/hamoun/colour_<year>.npz (src/get_hamoun.py), late spring
 
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUT = ROOT / "outputs" / "onebit" / "lakes" / "pics"
 # lake: (source folder, key, years, latitude for the aspect)
-SETS = dict(bakhtegan=("lakes/bakhtegan", "rgb", (1996, 2025, 2026), 29.5),
+SETS = dict(bakhtegan=("lakes/bakhtegan", "rgb", (1996, 1998, 2025, 2026), 29.5),   # 1998 fills 1996 (P1)
             urmia=("urmia", "strict", (1998, 2025, 2026), 37.7),
             hamoun=("hamoun", "strict", (1998, 2025, 2026), 31.0))
 WIDTH = 1080                                                         # pixels across, the frame's width

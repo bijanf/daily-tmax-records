@@ -33,13 +33,22 @@ BOXES = dict(gavkhouni=(52.60, 31.90, 53.20, 32.45), bakhtegan=(53.30, 29.05, 54
              jazmurian=(58.30, 27.05, 59.35, 27.75), maharlu=(52.55, 29.35, 52.90, 29.65))
 
 
-def scenes(box, year: int, n: int = 6, cloud: float = 40.0) -> list:
+def scenes(box, year: int, n: int = 4, cloud: float = 40.0) -> list:
+    """The year's least-cloudy scenes of EVERY Landsat path and row that sees the box, n of each: a box two paths share
+    (Bakhtegan's Tashk lies in path 162 row 39) gets its own year's pixels everywhere (the audit of 27 Nov 2026 found
+    the «۱۴۰۵» Tashk filled from 1404 when the six least-cloudy scenes were all of one path)."""
     d = gu.get(gu.STAC, {"collections": ["landsat-c2-l2"], "bbox": list(box), "limit": 300,
                          "datetime": f"{year}-08-20T00:00:00Z/{year}-10-10T23:59:59Z"})
     feats = [f for f in d.get("features", []) if (f["properties"].get("eo:cloud_cover") or 0) <= cloud
              and f["properties"].get("platform") in ("landsat-4", "landsat-5", "landsat-7", "landsat-8", "landsat-9")]
     whole = [f for f in feats if not gu.slc_off(f)] or feats            # Landsat 7's stripes only when nothing else
-    return sorted(whole, key=lambda f: f["properties"].get("eo:cloud_cover") or 0)[:n]
+    by_tile: dict = {}
+    for f in sorted(whole, key=lambda f: f["properties"].get("eo:cloud_cover") or 0):
+        tile = f["id"].split("_")[2]                                    # e.g. LC09_L2SP_162039_... -> 162039
+        by_tile.setdefault(tile, [])
+        if len(by_tile[tile]) < n:
+            by_tile[tile].append(f)
+    return [f for fs in by_tile.values() for f in fs]
 
 
 def colour(lake: str, year: int) -> None:

@@ -60,8 +60,9 @@ def stills(times: list[float], look: str) -> None:
             if frame and not (BUILD / frame[len("/build/"):]).exists():          # stills use the scene's first frame
                 frame, pins = frame_of(F, S, 0, look)
             f = out / f"still_{t:05.2f}.jpg"
+            page.evaluate("window.OVERLAP = 0")
             shoot(page, frame, None, 1.0, t, pins, f)
-            print("saved", f)
+            print("saved", f, "| labels touching / off the page:", page.evaluate("window.OVERLAP || 0"))
         browser.close()
 
 
