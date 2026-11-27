@@ -12,7 +12,8 @@ What it may say (and why; the independent audit of 27 Nov 2026, checks/lakes_num
   1,270.60 m in mid-Aban 1405, +1.16 m (West Azerbaijan Regional Water Co., IRIB, 20 Aban 1405).
 - «۶۳٪»: the land whose water runs to a closed lake or desert (Urmia, the central plateau, the east, the Karakum; the
   colours the map draws). Not 74 %: that counts the Caspian as a closed lake, while the film calls it a sea
-  («دریای کاسپین») and leaves its basin uncoloured (M2). «می‌رود», not «می‌رسد»: the route, not today's arrival (M3).
+  («دریای کاسپین») and leaves its basin uncoloured (M2). «می‌رود», not «می‌رسد»: the route, not today's arrival (M3). The line opens with the land, not «آبِ ۶۳٪», which
+  reads as "63 % of the water" (the closed basins hold 28-39 % of it; the re-audit's R-M2b).
 - The walls are catchment area, not water: the chip says so in both scenes that stand on them close (W1).
 - No other country upstream of Bakhtegan and Gavkhouni: 100 % of both basins in Iran by both borders (the Kuhrang
   tunnels' Karun water is Iranian too); Urmia's basin over 98 % in Iran (98.7 % GMT DCW, 99.3 % Natural Earth), so not
@@ -57,7 +58,7 @@ def scenes(sh: dict) -> list[dict]:
              title="{ارومیه} هم", small="آبانِ ۱۴۰۴: کمترین ترازِ ثبت‌شده // ۱۴۰۵: بخشی برگشت",
              small_at=[2.6, 5.4], sources="Landsat (USGS) · W. Azerbaijan Regional Water Co. & Dept. of Environment"),
         dict(key="map", length=11.5, title="آبِ این دریاچه‌ها // {راهی به دریا} ندارد",
-             small=f"آبِ {closed}٪ خاکِ ایران به سوی دریاچه یا کویری بسته می‌رود", small_at=[2.6],
+             small=f"{closed}٪ خاکِ ایران آبش به سوی دریاچه یا کویری بسته می‌رود", small_at=[2.6],
              chips=[dict(text=walls, at=4.4)],
              pins=[("bakhtegan", 1.0), ("urmia", 1.4), ("gavkhouni", 1.8), ("namak", 2.4), ("jazmurian", 3.0), ("hamun", 3.6)],
              sources="HydroBASINS (WWF) · FAO 1997 · Iran Statistical Yearbook 1397"),

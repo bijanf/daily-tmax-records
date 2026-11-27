@@ -40,7 +40,7 @@ def texts() -> dict:
     assert sh["closed"]["pct"] == 63 and sh["caspian"]["pct"] == 11 and sh["gulf"]["pct"] == 26
     sc = {s["key"]: s for s in F["scenes"]}
     f = R.fa
-    line_map = f"آبِ {f(sh['closed']['pct'])}٪ خاکِ ایران به سوی دریاچه یا کویری بسته می‌رود"
+    line_map = f"{f(sh['closed']['pct'])}٪ خاکِ ایران آبش به سوی دریاچه یا کویری بسته می‌رود"
     assert sc["map"]["small"] == line_map                                       # the caption says what the film says
     assert sc["neighbours"]["small"] == "حوضهٔ ارومیه هم بیش از ۹۸٪ در ایران است"
     assert "آبی را می‌گیرد که بالادست باقی بگذارد" in sc["logic"]["small"]
