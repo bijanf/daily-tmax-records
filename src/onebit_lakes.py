@@ -4,6 +4,7 @@ satellite scenes on the paper alone, in headless Chromium.
 
     python -I src/onebit_lakes.py --stills 0 2.4 8.5 18 30 40     # stills at these film times: outputs/onebit/lakes/stills
     python -I src/onebit_lakes.py --film                            # the silent reel: outputs/onebit/lakes/silent_day.mp4
+    python -I src/onebit_lakes.py --cover 1.17                      # the cover: outputs/onebit/lakes/lakes_fa_cover.png
 """
 
 from __future__ import annotations
@@ -66,6 +67,29 @@ def stills(times: list[float], look: str) -> None:
         browser.close()
 
 
+def cover(t: float, look: str) -> None:
+    """The cover: the hook with the wipe halfway (1 - (1 - x)^3 = 0.5 at 1.17 s), both years' labels and both lines
+    at full strength (in the film they cross-fade), so the still says which side is which year."""
+    F = json.loads((BUILD / "film.json").read_text(encoding="utf-8"))
+    srv = base.serve()
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser, page = rv.open_page(pw, srv.server_address[1])
+        page.evaluate(f"window.LOOK = '{look}'")
+        page.evaluate("async () => { await window.preloadSat(); }")
+        S = [s for s in F["scenes"] if s["start"] <= t][-1]
+        assert S.get("sat"), "the cover is a satellite scene's wipe"
+        page.evaluate("async ([t]) => { await window.setFrame('', null, 1.0); window.renderAt(t, {}); }", [t])
+        page.evaluate("""() => {
+            document.querySelectorAll('.satlab').forEach(e => { if (e.textContent && e.style.display !== 'none') e.style.opacity = '1'; });
+            document.querySelectorAll('.s').forEach(s => { s.style.opacity = '1'; s.style.transform = 'none'; }); }""")
+        page.wait_for_function("[...document.images].every(i => !i.src || i.complete)")
+        out = BUILD / "lakes_fa_cover.png"
+        page.screenshot(path=str(out), type="png")
+        print("saved", out)
+        browser.close()
+
+
 def film(look: str) -> None:
     F = json.loads((BUILD / "film.json").read_text(encoding="utf-8"))
     srv = base.serve()
@@ -106,10 +130,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stills", nargs="*", type=float)
     ap.add_argument("--film", action="store_true")
+    ap.add_argument("--cover", type=float, default=None, help="the cover at this film time (1.17: the wipe halfway)")
     ap.add_argument("--look", default="day", choices=["day", "dark"])
     a = ap.parse_args()
     if a.stills:
         stills(a.stills, a.look)
+    if a.cover is not None:
+        cover(a.cover, a.look)
     if a.film:
         film(a.look)
 
