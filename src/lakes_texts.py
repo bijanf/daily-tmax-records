@@ -83,7 +83,7 @@ def texts() -> dict:
         "۹۸٫۷ تا ۹۹٫۳٪. آبی که تونل‌های کوهرنگ از کارون به زاینده‌رود می‌برند هم از ایران است.",
         "• دیواره‌ها مقدارِ آب نیستند: بلندی (کیلومتر) = ۰٫۱۴ × (مساحتِ آبریز در ایران، کیلومترمربع) به توانِ ۰٫۶.",
         "• ارتفاعِ کوه‌ها ۲۰ برابر بزرگ‌نمایی شده است.",
-        "• نقشهٔ رودها به ایدهٔ ویدیوی «رودهای آلمان کجا می‌روند»، از tulparmaps.",
+        "• نقشهٔ رودها با الهام از ویدیوی «رودهای آلمان کجا می‌روند»، از tulparmaps.",
         "تصویرِ زمین: Sentinel-2 cloudless 2016 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016, "
         "CC BY 4.0) · Landsat (USGS) · HydroSHEDS (WWF) · SRTM15+ via GMT · Natural Earth · 3D: Blender (open source)",
     ])

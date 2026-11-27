@@ -86,7 +86,9 @@ BLENDER = dict(
          ["neighbours", 2.5, 53.7, 32.5, 6300.0, 180.0, 52.0, 33.0], ["end", None, 53.7, 31.9, 6150.0, 178.0, 53.0, 33.0]],
     # the closed basins' colour runs to their lakes in the map scene; the ocean's and the Caspian's stay uncoloured
     fronts=dict(urmia=["map", 0.6, 2.6], central=["map", 1.0, 5.0], east=["map", 3.0, 5.0], karakum=["map", 3.4, 5.4]),
-    grow=["map", 0.0, 0.01],                                    # the walls stand from the start
+    # the walls stand from the map's first frame: a window just before it (0.00-0.01 s left the first frame without
+    # walls, height factor 0 at t = 0, so they popped in one frame late; seen in the finished film, 27 Nov 2026)
+    grow=["map", -0.02, -0.01],
     blender_scenes=["map", "logic", "neighbours", "end"])
 
 
