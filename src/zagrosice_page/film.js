@@ -83,7 +83,7 @@ async function main() {
   const tc = el("div", "tiles", stage);
   const rowsEl = [0, 1].map(() => { const r = el("div", "row", tc); return { r, rh: el("div", "rh", r), cnt: el("div", "cnt", r), strip: el("div", "strip", r), tiles: [] }; });
   const leg = el("div", "leg", tc);
-  [["snow", "var(--ice)", "برف و یخ ماند"], ["bare", "var(--bare)", "تقریباً بی‌برف"], ["none", "transparent", "بی‌تصویرِ صاف"]].forEach(([c, col, txt]) => {
+  [["snow", "var(--ice)", "برف و یخ ماند"], ["bare", "var(--bare)", "تقریباً بی‌برف"], ["none", "transparent", "تصویرِ صاف نبود"]].forEach(([c, col, txt]) => {
     const s = el("span", null, leg); const i = el("i", null, s); i.style.background = col;
     if (c === "snow") i.style.boxShadow = "inset 0 0 0 2px rgba(31,90,140,0.45)"; if (c === "none") i.style.border = "2px dashed rgba(46,33,24,0.30)"; s.appendChild(document.createTextNode(txt)); });
   const markEl = el("div", "mark", stage, "");
@@ -95,7 +95,7 @@ async function main() {
     S.tiles.rows.forEach((R, i) => {
       const E = rowsEl[i];
       E.rh.textContent = `${fa(R.span[0])} تا ${fa(R.span[1])}`;
-      E.cnt.innerHTML = ""; el("b", null, E.cnt, R.bare === 0 ? "هیچ‌کدام" : fa(R.bare)); E.cnt.appendChild(document.createTextNode(`از ${fa(R.n)} تابستان`));
+      E.cnt.innerHTML = ""; el("b", null, E.cnt, R.bare === 0 ? "هیچ‌کدام" : fa(R.bare)); E.cnt.appendChild(document.createTextNode(` از ${fa(R.n)} تابستان`));     // a real space («هیچ‌کداماز», audit)
       E.strip.innerHTML = ""; E.tiles = [];
       R.tiles.forEach((T, j) => {
         const t = el("div", "t " + (T.km2 === null ? "none" : T.bare ? "bare" : "snow"), E.strip);
@@ -174,6 +174,7 @@ async function main() {
       const mk = (S.mark || [])[0];
       if (mk) {
         markEl.textContent = bidi(mk.text);
+        markEl.style.display = "block";      // shown BEFORE it is measured (hidden, its width was 0: the arrow pointed at the wrong year)
         const T = rowsEl[1].tiles.find(x => x.py === mk.py);
         const b = T.t.getBoundingClientRect(), mw = markEl.getBoundingClientRect().width;
         css(markEl, { left: Math.min(1080 - 30 - mw, Math.max(30, b.left + b.width / 2 - mw / 2)), top: b.bottom + 44 });
@@ -210,7 +211,9 @@ async function main() {
       }
       // the ice map's chips beside their pins
       ichips.forEach(c => c.remove()); ichips.length = 0;
-      (S.chips || []).forEach(c => { const Q = Mp.pins[c.on]; if (!Q) return; const e = el("div", "chip", Mp.box, c.text);
+      (S.chips || []).forEach(c => { const on = [].concat(c.on), Ps = on.map(p => Mp.pins[p]).filter(x => x); if (!Ps.length) return;
+        const Q = { x: Ps.reduce((a, p) => a + p.x, 0) / Ps.length, y: Math.min(...Ps.map(p => p.y)) };       // between two pins: their middle
+        const e = el("div", "chip", Mp.box, c.text);
         const [dx, dy] = CHIPOFF[c.on] || [0, -60]; const w = e.getBoundingClientRect().width / z;
         css(e, { left: Q.x - w / 2 + dx, top: Q.y + dy - 24, opacity: easeOut(seg(u, c.at, c.at + 0.4)) }); ichips.push(e); });
       // the end scene: a ring around Oshtorankuh

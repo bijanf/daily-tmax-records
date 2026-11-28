@@ -7,13 +7,14 @@ What it may say, and why (measure: src/alborzice_measure.py, outputs/alborzice_m
 - The measured thing is the WHITE LEFT AT THE END OF SUMMER: snow, firn and clean ice (NDSI >= 0.40, nir >= 0.11) above a
   fixed height (Sabalan 3,800 m in a 12 km square, Zard-Kuh 3,600 m in a 27 km square), the lowest clear Landsat pass of
   15 Aug - 30 Sep each summer. Never "glacier area": ice under rock and dust is dark (Sabalan's glaciers often carry thick
-  debris, Moussavi et al. 2009); the film says so on screen (the ice-map scene).
+  debris, Moussavi et al. 2009) and is not in the count; the film says «یخِ زیرِ سنگ و خاک در این شمارش نیست» (not «از فضا
+  دیده نمی‌شود»: debris-covered glaciers ARE mapped from space; the audit of 28 Nov).
 - The headline is a COUNT (the advisor, 28 Nov): summers that ended "almost bare", under 0.1 km2 (10 hectares) of white,
-  1984-1999 against 2013-2026 (the eras of the Damavand reel). Robust to the floor: under 0.05, 0.10 and 0.20 km2 the early
+  1984-1999 against 2013-2026 (the eras of the Damavand reel). Robust to the floor: under 0.05, 0.10 and 0.15 km2 the early
   era has none at either mountain. No percentages and no areas on screen.
 - The pictures are EXAMPLES, said so: the passes nearest each era's median on matching calendar days (Sabalan 9 Sept 1997,
   0.63 km2, and 9 Sept 2023, 0.06; Zard-Kuh 24 Sept 1996, 0.74, and 26 Sept 2020, 0.13; medians 0.69/0.14 and 0.74/0.12).
-- Sabalan 1405 (2026) kept more white (Landsat 1.51 km2 on 16 Aug; Sentinel-2 0.81 on 4 Sept, before the mid-September
+- Sabalan 1405 (2026) kept more white (Landsat 1.51 km2 on 16 Aug; Sentinel-2 0.8-0.9 on 4 Sept (two readers), before the mid-September
   snowfalls): the tile says so (viewers said this summer kept more snow).
 - Zard-Kuh 1397 (2018): 0.00 km2 by Landsat (21 Sept) and by Sentinel-2 (26 and 31 Aug): «تقریباً هیچ».
 - The rivers: Encyclopaedia Iranica, «Karun River i. Geography and hydrology» (read 28 Nov 2026): "The source of the Karun is
@@ -143,7 +144,8 @@ def scenes(S: dict) -> list[dict]:
              sources="Landsat 4-9 (USGS) · each summer's least white, 15 Aug-30 Sep"),
         # both examples fall in early Mehr (3 Mehr 1375, 5 Mehr 1399): autumn in Persian, so the date line says the date
         dict(key="zardkuh", length=7.5, shot="zardkuh", wipe=(w0, w1),
-             title="{زردکوه} هم",
+             # the hook says «آخرِ تابستان»; Zard-Kuh's examples are in early Mehr (autumn): the title says so (audit, 28 Nov)
+             title="{زردکوه} هم، اوایلِ پاییز",
              small=f"تصویرِ ماهواره، {pdate(za)} (نمونه) // {white_line}", small_at=[0.3, 3.0],
              flip=dict(line=0, at=flip_at, text=f"تصویرِ ماهواره، {pdate(zb)} (نمونه)"),
              card_words=[f"{pdate(zb)}"],
@@ -154,14 +156,14 @@ def scenes(S: dict) -> list[dict]:
              card_at=[1.4, 2.4, 3.2, 4.8],
              sources="Landsat 4-9 (USGS) · Sentinel-2 (ESA) for 1397 · each summer's least white"),
         dict(key="rivers", length=8.5, map="rivers",
-             title="کارون و زاینده‌رود // از دامنه‌های {همین کوه‌ها} // راه می‌افتند",
+             title="کارون و زاینده‌رود // از دامنه‌های {زردکوه} // راه می‌افتند",          # not «همین کوه‌ها»: neither starts on Sabalan
              pins=[("zardkuh", 0.4), ("ahvaz", 2.4), ("isfahan", 3.4)], draw=[("karun", 0.8, 3.4), ("zayandeh", 1.6, 4.2)],
-             sources="Encyclopaedia Iranica (Karun River) · HydroRIVERS (WWF) · GEBCO / SRTM relief"),
+             sources="Encyclopaedia Iranica (Karun River) · Moussavi et al. 2009 · HydroRIVERS (WWF) · GMT relief"),
         dict(key="icemap", length=12.0, map="iran",
              title="یخچال‌های ایران: {پنج} منطقه",
-             small="سفیدیِ این ریل: برف و یخِ تمیز // یخِ زیرِ سنگ و خاک از فضا دیده نمی‌شود", small_at=[3.4, 4.6],
+             small="سفیدیِ این ریل: برف و یخِ تمیز // یخِ زیرِ سنگ و خاک در این شمارش نیست", small_at=[3.4, 4.6],
              pins=[("takht", 0.4), ("damavand", 0.7), ("sabalan", 1.0), ("zardkuh", 1.3), ("oshtoran", 1.6)],
-             chips=[dict(text="ریلِ قبل", at=2.0, on="takht"), dict(text="این ریل", at=2.4, on="sabalan"),
+             chips=[dict(text="ریلِ قبل", at=2.0, on=["takht", "damavand"]), dict(text="این ریل", at=2.4, on="sabalan"),
                     dict(text="این ریل", at=2.4, on="zardkuh"), dict(text="؟", at=2.8, on="oshtoran")],
              sources="Moussavi et al. 2009, Annals of Glaciology 50(53) · Natural Earth"),
         dict(key="end", length=10.0, map="iran",
