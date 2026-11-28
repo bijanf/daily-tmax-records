@@ -80,8 +80,15 @@ def cover(t: float) -> None:
         S = [s for s in F["scenes"] if s["start"] <= t][-1]
         assert S.get("wipe"), "the cover is the hook's wipe"
         page.evaluate("async ([f, t]) => { await window.setFrame(f, null, 1.0); window.renderAt(t); }", [still3d(S, t), t])
-        # both dates and both small lines at full strength (in the film they cross-fade)
-        page.evaluate("() => { document.querySelectorAll('.year, .s, .sub').forEach(e => { e.style.opacity = '1'; e.style.transform = 'none'; }); }")
+        # a still of the wipe halfway: the two years on their sides of the line (older left, newer right: the line runs
+        # right to left), the date line of the film hidden (in the film it flips here)
+        yb, ya = F["examples"][S["shot"]]["before_fa"].split()[-1], F["examples"][S["shot"]]["after_fa"].split()[-1]
+        page.evaluate("""([yb, ya]) => {
+            document.querySelector('.sub').style.display = 'none';
+            const ys = document.querySelectorAll('.year');
+            ys[0].textContent = yb; ys[1].textContent = ya;
+            for (const [e, side] of [[ys[0], 'left'], [ys[1], 'right']]) {
+                e.style.display = 'block'; e.style.opacity = '1'; e.style.top = '1240px'; e.style[side] = '70px'; } }""", [yb, ya])
         page.wait_for_function("[...document.images].every(i => !i.getAttribute('src') || i.complete)")
         o = BUILD / "zagrosice_fa_cover.png"
         page.screenshot(path=str(o), type="png")
