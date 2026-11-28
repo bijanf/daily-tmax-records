@@ -139,7 +139,8 @@ async function main() {
     lines.forEach((l, k) => { const at = (S.small_at || [])[k] ?? 0;
       let a = easeOut(seg(u, at, at + 0.5));
       if (S.flip && k === S.flip.line) a *= 1 - 0.75 * Math.max(0, 1 - Math.abs(u - S.flip.at) / 0.14);   // a short dip at the flip
-      l.style.display = u >= at ? "block" : "none";              // a line takes room only once it comes in
+      l.style.display = u >= at ? "block" : "none";              // a line takes room only once it comes in,
+      l.style.overflow = "hidden"; l.style.maxHeight = `${56 * easeOut(seg(u, at, at + 0.35))}px`;   // and opens smoothly (it popped the card, motion check)
       l.style.opacity = String(a); l.style.transform = `translateY(${(1 - easeOut(seg(u, at, at + 0.5))) * 12}px)`; });
     smc.style.opacity = lines.length ? String(easeOut(seg(u, (S.small_at || [0])[0], (S.small_at || [0])[0] + 0.5))) : "0";
     src.style.opacity = String(easeOut(seg(u, 0, 0.45)));

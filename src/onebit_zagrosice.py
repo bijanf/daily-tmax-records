@@ -96,7 +96,8 @@ def cover(t: float) -> None:
         browser.close()
 
 
-def film() -> None:
+def film(only: list | None = None) -> None:
+    """All scenes, or only the named ones (the others' encoded parts are reused), then the whole film joined again."""
     F = json.loads((BUILD / "film.json").read_text(encoding="utf-8"))
     srv = base.serve()
     from playwright.sync_api import sync_playwright
@@ -107,6 +108,8 @@ def film() -> None:
         page.evaluate("async () => { await window.preload(); }")
         for i, S in enumerate(F["scenes"]):
             n = round(S["length"] * FPS)
+            if only and S["key"] not in only and (parts / f"{S['key']}.mp4").exists():
+                continue
             if S.get("shot"):
                 have = len(list((BUILD / "frames_day" / S["key"]).glob("*.jpg")))
                 assert have >= n, (S["key"], f"{have} of {n} Blender frames")
@@ -142,6 +145,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stills", nargs="*", type=float)
     ap.add_argument("--film", action="store_true")
+    ap.add_argument("--only", nargs="*", help="with --film: redo only these scenes")
     ap.add_argument("--cover", type=float, default=None)
     a = ap.parse_args()
     if a.stills:
@@ -149,7 +153,7 @@ def main() -> None:
     if a.cover is not None:
         cover(a.cover)
     if a.film:
-        film()
+        film(a.only)
 
 
 if __name__ == "__main__":
