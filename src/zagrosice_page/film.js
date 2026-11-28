@@ -118,6 +118,9 @@ async function main() {
   window.renderAt = (t) => {
     const i = Math.max(0, SC.findIndex(s => t >= s.start && t < s.start + s.length - 1e-6));
     const S = SC[i < 0 ? SC.length - 1 : i], u = t - S.start, inA = easeOut(seg(u, 0, 0.45));
+    // the cut: the scene's words fade out in its last quarter second (they blinked off in one frame), except the last
+    const outA = i < SC.length - 1 ? 1 - easeOut(seg(u, S.length - 0.25, S.length)) : 1;
+    const prevS = i > 0 ? SC[i - 1] : null;
     segs.forEach((g, k) => { g.style.width = (k < i ? 100 : k > i ? 0 : 100 * clamp(u / S.length)) + "%"; });
     if (lastScene !== S.key) {
       hc.innerHTML = ""; S.title.split(" // ").forEach(l => marked(el("span", "line", hc), bidi(l)));
@@ -183,9 +186,13 @@ async function main() {
       const on = S.map === k;
       Mp.box.style.display = on ? "block" : "none";
       if (!on) continue;
-      const z = 1 + 0.04 * clamp(u / S.length);
+      // one slow zoom across the scenes that share this map (the end scene goes on where the ice map stopped), and the
+      // map comes in only after a 3D scene (the compositor dissolves that 3D frame under it); after a map it is just there
+      let j = i; while (j > 0 && SC[j - 1].map === k) j--;
+      let runLen = 0; for (let q = j; q < SC.length && SC[q].map === k; q++) runLen += SC[q].length;
+      const z = 1 + 0.05 * clamp((t - SC[j].start) / runLen);
       Mp.box.style.transformOrigin = "50% 50%"; Mp.box.style.transform = `scale(${z})`;
-      Mp.box.style.opacity = String(easeOut(seg(u, 0, 0.4)));
+      Mp.box.style.opacity = String(prevS && prevS.shot ? easeOut(seg(u, 0, 0.4)) : 1);
       const pinAt = Object.fromEntries((S.pins || []).map(([p, a]) => [p, a]));
       for (const [p, Q] of Object.entries(Mp.pins)) {
         const a = p in pinAt ? easeOut(seg(u, pinAt[p], pinAt[p] + 0.4)) : 0;
@@ -211,6 +218,13 @@ async function main() {
         Q.dot.style.boxShadow = `0 0 0 4px #fbf7f0, 0 0 0 ${4 + 22 * ph}px rgba(160, 49, 41, ${0.45 * (1 - ph)})`; }
     }
     if (S.map) smc.style.top = (MAPTOP[S.map] + M[S.map].size[1] + 22) + "px";
+
+    // the scene's words fade out together at its end (the maps' pictures stay; their labels go with the words)
+    if (outA < 1) {
+      const words = [head, smc, src, tc, markEl, loc, ...stage.querySelectorAll(".map .pin, .map .dot, .map .rlab, .map .chip")];
+      words.forEach(e => { if (e.style.display !== "none") e.style.opacity = String(parseFloat(e.style.opacity || "1") * outA); });
+      if (S.map) for (const L of Object.values(maps.rivers.lines)) { L.line.style.opacity = L.halo.style.opacity = String(S.map === "rivers" ? outA : 1); }
+    } else if (S.map === "rivers") for (const L of Object.values(maps.rivers.lines)) { L.line.style.opacity = "1"; L.halo.style.opacity = "0.9"; }
 
     // overlap check: every visible label against every other (the compositor refuses a frame where any touched)
     const vis = [...stage.querySelectorAll(".pin, .chip, .year, .mark, .rlab, .head .hc, .sub .sc, .tiles, .locator")]

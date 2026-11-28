@@ -106,15 +106,17 @@ def film() -> None:
             tmp = BUILD / "comp" / S["key"]
             tmp.mkdir(parents=True, exist_ok=True)
             prev = None
-            if i > 0 and S.get("shot"):
+            if i > 0 and F["scenes"][i - 1].get("shot"):
                 P = F["scenes"][i - 1]
                 prev = frame_of(P, round(P["length"] * FPS) - 1) or None
             page.evaluate("window.OVERLAP = 0")
             for k in range(n):
                 frame = frame_of(S, k)
-                mix = (k + 1) / (DISSOLVE + 1) if (prev and frame and k < DISSOLVE and prev.split('/')[-2] != S["key"]) else 1.0
+                # a new shot or a map after a 3D scene: the last 3D frame dissolves under the new picture (a map after a
+                # 3D scene opened on bare paper for a few frames, 28 Nov 2026); the same shot running on: no dissolve
+                mix = (k + 1) / (DISSOLVE + 1) if (prev and k < DISSOLVE) else 1.0
                 if prev and F["scenes"][i - 1].get("shot") == S.get("shot"):
-                    mix = 1.0                              # the same shot runs on: no dissolve
+                    mix = 1.0
                 shoot(page, frame, prev if mix < 1 else None, mix, S["start"] + k / FPS, tmp / f"{k:05d}.jpg")
             overlaps = page.evaluate("window.OVERLAP || 0")
             assert overlaps == 0, (S["key"], f"labels touched in {overlaps} checks")
