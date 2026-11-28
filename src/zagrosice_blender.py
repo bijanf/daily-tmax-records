@@ -45,7 +45,7 @@ SUN = (140.0, 45.0)                        # azimuth from north (towards the sun
 SHOTS = {
     # steep enough that the far frame stops short of the cumulus 10-14 km east and north-east in the 2018 picture
     "sabalan": dict(site="sabalan", scenes=["hook", "sabalan_count"], fov=36.0, step=1,
-                    keys=[[0.0, -1.6, -1.4, 10.0, 205.0, 57.0], [17.5, -1.6, -1.2, 8.4, 222.0, 55.0]]),
+                    keys=[[0.0, -1.6, -1.4, 10.0, 205.0, 57.0], [19.0, -1.6, -1.2, 8.4, 222.0, 55.0]]),   # hook 9 + count 10 s
     # the densest white of the 1996 example: the cirques by the main summit (4.1 km east, 4.3 km south of the square's
     # centre), seen from the north-east
     "zardkuh": dict(site="zardkuh", scenes=["zardkuh", "zardkuh_count"], fov=36.0, step=1,

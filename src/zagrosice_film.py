@@ -121,27 +121,37 @@ def scenes(S: dict) -> list[dict]:
     assert sb[5:] <= sa[5:]                         # the recent example no later in the season (errs towards more white)
     assert jalali(za)[1] == jalali(zb)[1] == 7 and jalali(za)[2] <= 5 and jalali(zb)[2] <= 5   # early Mehr, both
     card_floor = "تقریباً بی‌برف: کمتر از ۱۰ هکتار برف و یخ"
+    # 28 Nov 2026, two viewers' notes the owner accepted: (1) one column of text in reading order, nothing popping up in
+    # a corner while the viewer reads («متن‌ها رو ... به ترتیب بنویس», answered «چشم حتما»): the date is ONE line under
+    # the title that flips at the wipe's midpoint, the white is named on the next line, no chips at the frame's sides;
+    # (2) a «کجا رفت؟» title promises an answer the film does not give (lakes reel: «نگفتید آب کجا رفت؟»): the title asks
+    # what the measure answers, as the 180k Damavand reel did («آخرِ تابستان، چقدر برف و یخ ... می‌مانَد؟»)
+    w0, w1 = 0.8, 2.6
+    flip_at = round(w0 + (w1 - w0) * (1 - 0.5 ** (1 / 3)), 2)    # easeOut(p) = 0.5: the line at the frame's middle
+    white_line = "سفید: برف و یخِ اندازه‌گیری‌شده"
     return [
-        dict(key="hook", length=7.5, shot="sabalan", wipe=(0.8, 2.6),
-             labels=dict(before=pdate(sa), after=pdate(sb)),
-             title="برف و یخِ {سبلان} کجا رفت؟",
-             small="سبلان، اردبیل // تصویرِ ماهواره (نمونه)", small_at=[1.0, 2.8],
+        dict(key="hook", length=9.0, shot="sabalan", wipe=(w0, w1),
+             title="آخرِ تابستان، روی {سبلان} // چقدر برف و یخ می‌ماند؟",
+             small=f"تصویرِ ماهواره، {pdate(sa)} (نمونه) // {white_line}", small_at=[0.3, 3.0],
+             flip=dict(line=0, at=flip_at, text=f"تصویرِ ماهواره، {pdate(sb)} (نمونه)"),
+             card_words=[f"{pdate(sb)}"],
              sources="Landsat 5, 8 (USGS, via Microsoft Planetary Computer) · Copernicus DEM"),
         dict(key="sabalan_count", length=10.0, shot="sabalan", tiles=sab, mark=[dict(py=1405, text="۱۴۰۵: بیشتر ماند")],
              title="تابستان‌هایی که // {تقریباً بی‌برف} تمام شد",
-             small=card_floor, small_at=[1.2], card_words=["۱۳۶۳ تا ۱۳۷۸ هیچ‌کدام از ۱۲", "۱۳۹۲ تا ۱۴۰۵ ۵ از ۱۲", "۱۴۰۵ بیشتر ماند"],
-             card_at=[0.6, 1.6, 2.6, 4.2],
+             small=card_floor, small_at=[0.6], card_words=["۱۳۶۳ تا ۱۳۷۸ هیچ‌کدام از ۱۲", "۱۳۹۲ تا ۱۴۰۵ ۵ از ۱۲", "۱۴۰۵ بیشتر ماند"],
+             card_at=[1.4, 2.4, 3.2, 4.8],
              sources="Landsat 4-9 (USGS) · each summer's least white, 15 Aug-30 Sep"),
-        dict(key="zardkuh", length=7.5, shot="zardkuh", wipe=(0.8, 2.6),
-             labels=dict(before=pdate(za), after=pdate(zb)),
+        # both examples fall in early Mehr (3 Mehr 1375, 5 Mehr 1399): autumn in Persian, so the date line says the date
+        dict(key="zardkuh", length=7.5, shot="zardkuh", wipe=(w0, w1),
              title="{زردکوه} هم",
-             # both examples fall in early Mehr (3 Mehr 1375, 5 Mehr 1399): autumn in Persian, so not «آخرِ تابستان»
-             small="زردکوه، چهارمحال و بختیاری // تصویرِ ماهواره (نمونه)", small_at=[1.0, 2.8],
+             small=f"تصویرِ ماهواره، {pdate(za)} (نمونه) // {white_line}", small_at=[0.3, 3.0],
+             flip=dict(line=0, at=flip_at, text=f"تصویرِ ماهواره، {pdate(zb)} (نمونه)"),
+             card_words=[f"{pdate(zb)}"],
              sources="Landsat 5, 8 (USGS, via Microsoft Planetary Computer) · Copernicus DEM"),
         dict(key="zardkuh_count", length=10.0, shot="zardkuh", tiles=zk, mark=[dict(py=1397, text="۱۳۹۷: تقریباً هیچ")],
              title="تابستان‌هایی که // {تقریباً بی‌برف} تمام شد",
-             small=card_floor, small_at=[1.2], card_words=["۱۳۶۳ تا ۱۳۷۸ هیچ‌کدام از ۱۱", "۱۳۹۲ تا ۱۴۰۵ ۶ از ۱۴", "۱۳۹۷ تقریباً هیچ"],
-             card_at=[0.6, 1.6, 2.6, 4.2],
+             small=card_floor, small_at=[0.6], card_words=["۱۳۶۳ تا ۱۳۷۸ هیچ‌کدام از ۱۱", "۱۳۹۲ تا ۱۴۰۵ ۶ از ۱۴", "۱۳۹۷ تقریباً هیچ"],
+             card_at=[1.4, 2.4, 3.2, 4.8],
              sources="Landsat 4-9 (USGS) · Sentinel-2 (ESA) for 1397 · each summer's least white"),
         dict(key="rivers", length=8.5, map="rivers",
              title="کارون و زاینده‌رود // از دامنه‌های {همین کوه‌ها} // راه می‌افتند",

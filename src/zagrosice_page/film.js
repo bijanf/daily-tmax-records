@@ -41,7 +41,7 @@ async function main() {
   // the locator: Iran with the mountain's dot
   const loc = el("div", "locator", stage), limg = el("img", null, loc), ldot = el("i", null, loc);
   limg.src = "/build/maps/iran.png";
-  const LW = 250, LH = Math.round(250 * M.iran.size[1] / M.iran.size[0]);
+  const LW = 200, LH = Math.round(200 * M.iran.size[1] / M.iran.size[0]);
   css(limg, { width: LW, height: LH }); css(loc, { left: 54, top: 1236 - LH - 26, width: LW, height: LH });
 
   // the maps
@@ -129,39 +129,38 @@ async function main() {
     const hb = hc.getBoundingClientRect();
     css(smc, { top: hb.bottom + 16 });
     const lines = [...sc.children];
-    lines.forEach((l, k) => { const at = (S.small_at || [])[k] ?? 0, a = easeOut(seg(u, at, at + 0.5));
+    // the date line of a wipe flips with the picture: the older date until the line is at the frame's middle, then
+    // the newer one (one line in the reading column, not chips at the frame's sides; the viewer's note of 28 Nov)
+    if (S.flip) { const L = lines[S.flip.line], txt = bidi(u >= S.flip.at ? S.flip.text : S.small.split(" // ")[S.flip.line]);
+      if (L.textContent !== txt) L.textContent = txt; }
+    lines.forEach((l, k) => { const at = (S.small_at || [])[k] ?? 0;
+      let a = easeOut(seg(u, at, at + 0.5));
+      if (S.flip && k === S.flip.line) a *= 1 - 0.75 * Math.max(0, 1 - Math.abs(u - S.flip.at) / 0.14);   // a short dip at the flip
       l.style.display = u >= at ? "block" : "none";              // a line takes room only once it comes in
-      l.style.opacity = String(a); l.style.transform = `translateY(${(1 - a) * 12}px)`; });
+      l.style.opacity = String(a); l.style.transform = `translateY(${(1 - easeOut(seg(u, at, at + 0.5))) * 12}px)`; });
     smc.style.opacity = lines.length ? String(easeOut(seg(u, (S.small_at || [0])[0], (S.small_at || [0])[0] + 0.5))) : "0";
-    src.style.opacity = String(easeOut(seg(u, 0.4, 1.0)));
+    src.style.opacity = String(easeOut(seg(u, 0, 0.45)));
 
-    // 3D scenes: the wipe's line, the dates, the measured-white chip, the locator
+    // 3D scenes: the wipe's line; the locator (a picture, there from the first frame, top left beside the title)
     const is3d = !!S.shot, wipeScene = !!S.wipe;
+    yb.style.display = ya.style.display = mchip.style.display = "none";
     if (wipeScene) {
       const p = easeOut((u - S.wipe[0]) / (S.wipe[1] - S.wipe[0]));
       const x = (1.02 - 1.04 * p) * 1080;
       wline.style.display = u > S.wipe[0] && u < S.wipe[1] + 0.25 ? "block" : "none";
       css(wline, { left: x - 2.5, opacity: clamp(1 - seg(u, S.wipe[1], S.wipe[1] + 0.25)) });
-      yb.textContent = bidi(S.labels.before); ya.textContent = bidi(S.labels.after);
-      css(yb, { left: 54, top: 1236 - LH - 120 }); css(ya, { right: 54, top: 1236 - LH - 120 });
-      yb.style.display = ya.style.display = "block";
-      yb.style.opacity = String(easeOut(seg(u, 0.1, 0.5)) * (1 - easeOut(seg(u, S.wipe[0] + 0.3, S.wipe[1] - 0.2))));
-      ya.style.opacity = String(easeOut(seg(u, S.wipe[0] + 0.8, S.wipe[1])));
-      // the measured-white chip: from the start, so the white is named before it changes
-      css(mchip, { right: 54, top: 1590 }); mchip.style.display = "block"; mchip.style.opacity = String(easeOut(seg(u, 0.2, 0.6)));
-    } else {
-      wline.style.display = yb.style.display = ya.style.display = "none";
-      mchip.style.display = "none";
-    }
+    } else wline.style.display = "none";
     if (is3d && wipeScene) {
       const site = P[S.shot], [lx, ly] = locXY(site.lon, site.lat);
-      css(ldot, { left: lx - 11, top: ly - 11 }); loc.style.display = "block"; loc.style.opacity = String(easeOut(seg(u, 0.3, 0.8)));
+      css(loc, { left: 54, top: 262 });
+      css(ldot, { left: lx - 11, top: ly - 11 }); loc.style.display = "block"; loc.style.opacity = String(inA);
     } else loc.style.display = "none";
 
-    // the tiles card
+    // the tiles card: in the column, directly under the small card (it comes in after the small line)
     if (S.tiles) {
       buildTiles(S);
-      tc.style.display = "block"; tc.style.opacity = String(easeOut(seg(u, 0.2, 0.6)));
+      css(tc, { top: smc.getBoundingClientRect().bottom + 26 });
+      tc.style.display = "block"; tc.style.opacity = String(easeOut(seg(u, S.card_at[0] - 0.2, S.card_at[0] + 0.2)));
       const at = S.card_at;
       rowsEl.forEach((E, r) => {
         E.rh.style.opacity = String(easeOut(seg(u, at[r], at[r] + 0.4)));
