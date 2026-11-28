@@ -21,13 +21,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from rasterio.env import Env
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import get_alborzice as g  # noqa: E402
 
-CTX_HALF = {"sabalan": 12000.0, "zardkuh": 17000.0, "takht": 12000.0, "damavand": 12000.0}
+# wide enough that the film's camera stays over the terrain (a camera outside the square saw its near edge, 28 Nov 2026)
+CTX_HALF = {"sabalan": 18000.0, "zardkuh": 24000.0, "takht": 12000.0, "damavand": 12000.0}
 STRETCH = (0.02, 0.42)                     # reflectance shown as black .. white, every picture alike
 GAMMA = 0.85
 
@@ -77,9 +78,14 @@ def picture(name: str, date: str) -> None:
     ndsi = (gr - s) / np.where(np.abs(gr + s) > 1e-6, gr + s, 1.0)
     white = valid & (ndsi >= 0.40) & (n >= 0.11)
     np.save(out / f"tcwhite_{date}.npy", white)
+    # the measured white as a picture for the 3D (painted clean white there, said so on screen), 30 m cells
+    Image.fromarray((white * 255).astype(np.uint8)).save(out / f"tcmask_{date}.png")
     rgb = np.stack([np.clip((x - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1) ** GAMMA for x in (r, gr, bl)], -1)
     rgb[~valid] = 0
-    Image.fromarray((rgb * 255).astype(np.uint8)).save(out / f"tc_{date}.jpg", quality=94)
+    im = Image.fromarray((rgb * 255).astype(np.uint8))
+    im.save(out / f"tc_{date}.jpg", quality=94)
+    # the 3D texture: the same picture, mildly sharpened (the record above stays as measured)
+    im.filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=2)).save(out / f"tcs_{date}.jpg", quality=94)
     print(f"{name} {date}: {len(its)} scenes ({', '.join(it['id'] for it in its)}), grid {shape}, "
           f"valid {valid.mean():.3f}, white {white.sum() * 9e-4:.2f} km2 in the wider square", flush=True)
 

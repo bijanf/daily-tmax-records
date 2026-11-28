@@ -1,0 +1,82 @@
+/* «برف و یخِ سبلان کجا رفت؟» (zagrosice_fa): the paper over Blender's frames and the two GMT maps. The Alborz reel's
+   tokens (paper, ink, the red key, white rounded cards, dark chips, a thin progress bar), daylight. 1080 x 1920. */
+@font-face { font-family: "Vazirmatn"; font-weight: 500; src: url("/fonts/vazirmatn/Vazirmatn-Medium.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; src: url("/fonts/vazirmatn/Vazirmatn-Bold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 800; src: url("/fonts/vazirmatn/Vazirmatn-ExtraBold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 900; src: url("/fonts/vazirmatn/Vazirmatn-Black.ttf"); }
+@font-face { font-family: "Lalezar"; font-weight: 400; src: url("/fonts/lalezar/Lalezar-Regular.ttf"); }
+
+:root { --paper: #EFE7DA; --ink: #2E2118; --mark: #A03129; --card: rgba(251, 247, 240, 0.96); --cardline: rgba(46, 33, 24, 0.12);
+        --muted: #6f6357; --chip: rgba(46, 33, 24, 0.88); --chipink: #F3ECE1; --track: rgba(46, 33, 24, 0.20);
+        --shadow: 0 16px 36px rgba(20, 12, 6, 0.26); --left: 96px; --width: 888px;
+        --snow: #f7fbff; --ice: #cfe2f2; --bare: #b79a74; --river: #1F5A8C; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--ink); font-family: "Vazirmatn", sans-serif;
+  font-weight: 500; direction: rtl; background: var(--paper); }
+#bg, #bgprev { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+#bgprev { opacity: 0; }
+.shade { position: absolute; left: 0; width: 1080px; pointer-events: none; z-index: 1; }
+.shade.top { top: 0; height: 560px; background: linear-gradient(to bottom, rgba(239, 231, 218, 0.55), rgba(239, 231, 218, 0)); }
+
+#progress { position: absolute; left: var(--left); top: 164px; width: var(--width); height: 10px; display: flex; gap: 10px; z-index: 5; }
+#progress .seg { flex: 1; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; position: relative; }
+#progress .seg i { position: absolute; right: 0; top: 0; bottom: 0; width: 0; background: var(--mark); border-radius: 5px; }
+.tagbar { position: absolute; right: 96px; top: 190px; background: var(--chip); color: var(--chipink); border-radius: 12px;
+  padding: 0 18px 4px; font-weight: 700; font-size: 32px; line-height: 46px; white-space: nowrap; z-index: 5; }
+
+.head { position: absolute; left: var(--left); width: var(--width); top: 262px; display: flex; justify-content: flex-start; z-index: 4; }
+.hc { display: inline-block; text-align: right; background: var(--card); border-radius: 28px; padding: 12px 30px 22px; box-shadow: var(--shadow); }
+.head .line { display: block; font-weight: 800; font-size: 64px; line-height: 90px; white-space: nowrap; }
+.head .key { background: var(--mark); color: #F7F1E7; border-radius: 16px; padding: 0 16px 4px; margin: 0 2px; }
+.sub { position: absolute; left: var(--left); width: var(--width); z-index: 4; display: flex; justify-content: flex-start; }
+.sub .sc { display: inline-block; background: var(--card); border-radius: 22px; padding: 8px 26px 12px; box-shadow: var(--shadow);
+  font-weight: 700; font-size: 38px; line-height: 56px; white-space: nowrap; color: var(--muted); }
+.sub .s { display: block; }
+
+.year { position: absolute; z-index: 4; background: var(--chip); color: var(--chipink); border-radius: 14px; padding: 2px 20px 8px;
+  font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 46px; line-height: 58px; white-space: nowrap; }
+.wline { position: absolute; top: 0; width: 5px; height: 1920px; background: #fbf7f0; box-shadow: 0 0 14px rgba(0, 0, 0, 0.35); z-index: 2; }
+.chip { position: absolute; border-radius: 14px; padding: 0 18px 4px; font-weight: 800; white-space: nowrap; z-index: 4;
+  background: var(--card); color: var(--ink); font-size: 30px; line-height: 48px; box-shadow: var(--shadow); }
+.chip .sw { display: inline-block; width: 26px; height: 26px; border-radius: 6px; vertical-align: -4px; margin-left: 10px;
+  background: var(--snow); box-shadow: inset 0 0 0 2px rgba(46, 33, 24, 0.35); }
+.locator { position: absolute; z-index: 4; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); background: var(--paper); }
+.locator img { display: block; }
+.locator i { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 4px #fbf7f0; }
+
+/* the tiles card: each measured summer a tile, white when snow and ice stayed, sand when it ended almost bare */
+.tiles { position: absolute; left: 60px; width: 960px; top: 1236px; background: var(--card); border-radius: 28px; box-shadow: var(--shadow);
+  padding: 20px 28px 18px; z-index: 4; }
+.tiles .row { position: relative; height: 150px; }
+.tiles .row + .row { height: 206px; }
+.tiles .rh { position: absolute; right: 0; top: 0; font-weight: 800; font-size: 34px; line-height: 46px; white-space: nowrap; }
+.tiles .cnt { position: absolute; left: 0; top: -4px; white-space: nowrap; font-weight: 800; font-size: 34px; line-height: 50px; color: var(--muted); }
+.tiles .cnt b { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; font-size: 52px; color: var(--mark); margin: 0 6px; }
+.tiles .strip { position: absolute; right: 0; top: 56px; height: 86px; }
+.tiles .t { position: absolute; top: 0; width: 46px; height: 46px; border-radius: 9px; }
+.tiles .t.snow { background: var(--ice); box-shadow: inset 0 0 0 2px rgba(31, 90, 140, 0.45); }
+.tiles .t.bare { background: var(--bare); }
+.tiles .t.none { background: transparent; border: 2px dashed rgba(46, 33, 24, 0.30); }
+.tiles .ty { position: absolute; top: 50px; width: 46px; text-align: center; font-family: "Lalezar", "Vazirmatn", sans-serif;
+  font-size: 24px; line-height: 30px; color: var(--muted); }
+.tiles .leg { border-top: 2px solid var(--cardline); padding-top: 10px; display: flex; gap: 26px; justify-content: flex-start;
+  font-weight: 700; font-size: 26px; line-height: 38px; color: var(--muted); white-space: nowrap; }
+.tiles .leg i { display: inline-block; width: 24px; height: 24px; border-radius: 6px; vertical-align: -4px; margin-left: 8px; }
+.mark { position: absolute; z-index: 5; background: var(--mark); color: #F7F1E7; border-radius: 12px; padding: 0 14px 4px;
+  font-weight: 800; font-size: 30px; line-height: 44px; white-space: nowrap; }
+.mark::after { content: ""; position: absolute; top: -12px; width: 0; height: 0; border-left: 12px solid transparent;
+  border-right: 12px solid transparent; border-bottom: 13px solid var(--mark); left: calc(50% - 12px); }
+
+/* the maps */
+.map { position: absolute; left: 0; z-index: 1; }
+.map img { display: block; }
+.map svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.pin { position: absolute; background: var(--chip); color: var(--chipink); border-radius: 10px; padding: 0 12px 3px;
+  font-weight: 800; font-size: 30px; line-height: 42px; white-space: nowrap; z-index: 3; }
+.dot { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 4px #fbf7f0; z-index: 3; }
+.rlab { position: absolute; z-index: 3; font-weight: 900; font-size: 34px; line-height: 44px; color: var(--river); white-space: nowrap;
+  text-shadow: 0 0 6px #fbf7f0, 0 0 12px #fbf7f0; }
+.sources { position: absolute; right: 120px; top: 1700px; font-weight: 500; font-size: 22px; line-height: 30px; white-space: nowrap;
+  color: var(--muted); direction: ltr; z-index: 3; background: rgba(251, 247, 240, 0.82); border-radius: 8px; padding: 0 10px; }
+.num { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }

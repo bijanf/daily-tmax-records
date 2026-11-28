@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import threading
 import time
 import urllib.request
@@ -121,17 +122,27 @@ def site_grid(site: dict, res: float = 30.0) -> tuple:
 
 
 def dem_on_grid(site: dict, tr: Affine, shape: tuple) -> np.ndarray:
-    box = [site["lon"] - 0.12, site["lat"] - 0.09, site["lon"] + 0.12, site["lat"] + 0.09]
-    feats = search("cop-dem-glo-30", "2000-01-01", "2030-01-01", bbox=box)
+    # the tiles under the whole square (a fixed +-0.12 deg box left gaps once the square grew past about 10 km)
+    dlon = site["half_m"] / (111320.0 * math.cos(math.radians(site["lat"]))) + 0.03
+    dlat = site["half_m"] / 110574.0 + 0.03
+    box = [site["lon"] - dlon, site["lat"] - dlat, site["lon"] + dlon, site["lat"] + dlat]
     dem = np.full(shape, np.nan, np.float32)
-    for f in feats:
-        with Env(**ENVOPT), rasterio.open(sign("cop-dem-glo-30", f["assets"]["data"]["href"])) as src:
-            tmp = np.full(shape, np.nan, np.float32)
-            reproject(rasterio.band(src, 1), tmp, dst_transform=tr, dst_crs=site_crs(site), dst_nodata=np.nan,
-                      resampling=Resampling.bilinear)
-            dem = np.where(np.isnan(dem), tmp, dem)
+    n_tiles = 0
+    # GLO-30 first; GLO-90 only where GLO-30 has no tile (its public release left out the tiles over Azerbaijan and
+    # Armenia: N38 E048, east of Sabalan, outside the measured square; 28 Nov 2026)
+    for coll in ("cop-dem-glo-30", "cop-dem-glo-90"):
+        if not np.isnan(dem).any():
+            break
+        feats = search(coll, "2000-01-01", "2030-01-01", bbox=box)
+        n_tiles += len(feats)
+        for f in feats:
+            with Env(**ENVOPT), rasterio.open(sign(coll, f["assets"]["data"]["href"])) as src:
+                tmp = np.full(shape, np.nan, np.float32)
+                reproject(rasterio.band(src, 1), tmp, dst_transform=tr, dst_crs=site_crs(site), dst_nodata=np.nan,
+                          resampling=Resampling.bilinear)
+                dem = np.where(np.isnan(dem), tmp, dem)
     if np.isnan(dem).any():
-        raise RuntimeError(f"DEM gap: {int(np.isnan(dem).sum())} px from {len(feats)} tiles")
+        raise RuntimeError(f"DEM gap: {int(np.isnan(dem).sum())} px from {n_tiles} tiles")
     return dem
 
 
