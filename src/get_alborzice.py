@@ -37,18 +37,31 @@ from rasterio.enums import Resampling as RS
 from rasterio.env import Env
 from rasterio.warp import Resampling, reproject
 from rasterio.warp import transform as warp_transform
+from rasterio.vrt import WarpedVRT
 from rasterio.windows import Window
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "alborzice"
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 SAS = "https://planetarycomputer.microsoft.com/api/sas/v1/token/{}"
-UTM = CRS.from_epsg(32639)                            # UTM 39N: both sites, every Landsat path used
+UTM = CRS.from_epsg(32639)                            # UTM 39N: Damavand, Takht-e Soleyman, Zard-Kuh
 SITES = {
-    # summit, half-width of the square, the elevation floors of the counted zone (z1) and of a higher zone (z2)
-    "damavand": dict(lon=52.1090, lat=35.9553, half_m=6000.0, z=(4000.0, 4500.0)),
-    "takht": dict(lon=50.9610, lat=36.3750, half_m=6000.0, z=(3800.0, 4100.0)),
+    # summit, half-width of the square, the elevation floors of the counted zone (z1) and of a higher zone (z2);
+    # epsg = the UTM zone of the site's grid (a pass delivered in another zone is warped onto it, nearest neighbour)
+    "damavand": dict(lon=52.1090, lat=35.9553, half_m=6000.0, z=(4000.0, 4500.0), epsg=32639),
+    "takht": dict(lon=50.9610, lat=36.3750, half_m=6000.0, z=(3800.0, 4100.0), epsg=32639),
+    # Zard-Kuh (Zagros): Copernicus GLO-30 summit 4,177 m at 50.0772 E, 32.3646 N (28 Nov 2026). The square is set by
+    # where late-summer white persisted along the whole ridge (50 km scan of cloud-free passes, 1984-1999 and 2013-2026):
+    # a 20 km square on the summit held only 65 % of it; the largest patch sits 17 km north-west (49.964 E, 32.505 N,
+    # the inventory's second cluster). This 27 km square holds both clusters.
+    "zardkuh": dict(lon=50.035, lat=32.41, half_m=13500.0, z=(3600.0, 3800.0), epsg=32639),
+    # Sabalan: GLO-30 summit 4,805 m at 47.8365 E, 38.2671 N; UTM 38N (its Landsat paths are delivered in 38N or 39N)
+    "sabalan": dict(lon=47.8365, lat=38.2671, half_m=6000.0, z=(3800.0, 4000.0), epsg=32638),
 }
+
+
+def site_crs(site: dict) -> CRS:
+    return CRS.from_epsg(site.get("epsg", 32639))
 ENVOPT = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".TIF,.tif",
               GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="2", VSI_CACHE="TRUE")
 _tok: dict = {}
@@ -99,7 +112,7 @@ def search(coll: str, start: str, end: str, lon: float | None = None, lat: float
 
 def site_grid(site: dict, res: float = 30.0) -> tuple:
     """Grid on the Landsat lattice (edges at 15 m + k * 30 m); res 10 gives the same square at 10 m."""
-    xs, ys = warp_transform(CRS.from_epsg(4326), UTM, [site["lon"]], [site["lat"]])
+    xs, ys = warp_transform(CRS.from_epsg(4326), site_crs(site), [site["lon"]], [site["lat"]])
     h = site["half_m"]
     x0 = np.floor((xs[0] - h - 15.0) / 30.0) * 30.0 + 15.0
     y1 = np.ceil((ys[0] + h - 15.0) / 30.0) * 30.0 + 15.0
@@ -114,7 +127,7 @@ def dem_on_grid(site: dict, tr: Affine, shape: tuple) -> np.ndarray:
     for f in feats:
         with Env(**ENVOPT), rasterio.open(sign("cop-dem-glo-30", f["assets"]["data"]["href"])) as src:
             tmp = np.full(shape, np.nan, np.float32)
-            reproject(rasterio.band(src, 1), tmp, dst_transform=tr, dst_crs=UTM, dst_nodata=np.nan,
+            reproject(rasterio.band(src, 1), tmp, dst_transform=tr, dst_crs=site_crs(site), dst_nodata=np.nan,
                       resampling=Resampling.bilinear)
             dem = np.where(np.isnan(dem), tmp, dem)
     if np.isnan(dem).any():
@@ -122,10 +135,12 @@ def dem_on_grid(site: dict, tr: Affine, shape: tuple) -> np.ndarray:
     return dem
 
 
-def read_win(href: str, tr: Affine, shape: tuple) -> np.ndarray:
+def read_win(href: str, tr: Affine, shape: tuple, crs: CRS = UTM) -> np.ndarray:
     with rasterio.open(href) as src:
-        if src.crs != UTM:
-            raise RuntimeError(f"crs {src.crs}")
+        if src.crs != crs:                            # a pass delivered in the neighbouring UTM zone
+            with WarpedVRT(src, crs=crs, transform=tr, width=shape[1], height=shape[0],
+                           resampling=Resampling.nearest, nodata=0) as vrt:
+                return vrt.read(1)
         c = (tr.c - src.transform.c) / src.transform.a
         r = (tr.f - src.transform.f) / src.transform.e
         if abs(c - round(c)) > 0.01 or abs(r - round(r)) > 0.01:
@@ -134,18 +149,28 @@ def read_win(href: str, tr: Affine, shape: tuple) -> np.ndarray:
         return src.read(1, window=win, boundless=True, fill_value=0)
 
 
-def one_pass(item: dict, tr: Affine, shape: tuple, zones: dict, out: Path) -> dict:
-    p, a = item["properties"], item["assets"]
+def one_pass(items: list, tr: Affine, shape: tuple, zones: dict, out: Path, crs: CRS = UTM) -> dict:
+    """One overpass: the scenes of neighbouring WRS rows of the same date, platform and path are mosaicked (the
+    second fills only pixels the first lacks), so one overpass is one file (28 Nov 2026: two rows written to the same
+    file by two threads corrupted 12 of Zard-Kuh's files)."""
+    item = items[0]
+    p = item["properties"]
     coll = "landsat-c2-l2"
     date, plat = p["datetime"][:10], p.get("platform")
-    row = dict(id=item["id"], date=date, platform=plat, path=p.get("landsat:wrs_path"),
-               slc_off=int(plat == "landsat-7" and date > "2003-05-31"), scene_cc=p.get("eo:cloud_cover"),
+    row = dict(id="+".join(it["id"] for it in items), date=date, platform=plat, path=p.get("landsat:wrs_path"),
+               slc_off=int(plat == "landsat-7" and date > "2003-05-31"),
+               scene_cc=min(float(it["properties"].get("eo:cloud_cover", 100.0)) for it in items),
                sun_elev=p.get("view:sun_elevation"))
+    g = n = s = q = None
     with Env(**ENVOPT):
-        g = read_win(sign(coll, a["green"]["href"]), tr, shape)
-        n = read_win(sign(coll, a["nir08"]["href"]), tr, shape)
-        s = read_win(sign(coll, a["swir16"]["href"]), tr, shape)
-        q = read_win(sign(coll, a["qa_pixel"]["href"]), tr, shape)
+        for it in items:
+            a = it["assets"]
+            bands = [read_win(sign(coll, a[b]["href"]), tr, shape, crs) for b in ("green", "nir08", "swir16", "qa_pixel")]
+            if g is None:
+                g, n, s, q = bands
+            else:
+                fill = g == 0
+                g, n, s, q = (np.where(fill, b2, b1) for b1, b2 in zip((g, n, s, q), bands))
     valid = (g > 0) & (n > 0) & (s > 0) & ((q & 1) == 0)
     G = g.astype(np.float32) * 2.75e-5 - 0.2
     N = n.astype(np.float32) * 2.75e-5 - 0.2
@@ -183,7 +208,7 @@ def passes(name: str, y0: int, y1: int) -> None:
     tr, shape = site_grid(site)
     dem = dem_on_grid(site, tr, shape)
     np.save(out / "dem.npy", dem)
-    (out / "grid.json").write_text(json.dumps(dict(crs="EPSG:32639", x0=tr.c, y1=tr.f, res=30.0, n=shape[0],
+    (out / "grid.json").write_text(json.dumps(dict(crs=f"EPSG:{site.get('epsg', 32639)}", x0=tr.c, y1=tr.f, res=30.0, n=shape[0],
                                                    lon=site["lon"], lat=site["lat"], z=site["z"])))
     zones = {"z1": dem >= site["z"][0], "z2": dem >= site["z"][1]}
     print(f"{name}: grid {shape}, DEM {dem.min():.0f}-{dem.max():.0f} m, "
@@ -194,10 +219,14 @@ def passes(name: str, y0: int, y1: int) -> None:
                                           lat=site["lat"]), range(y0, y1 + 1)):
             items += fs
     keep = [it for it in items if it["properties"].get("landsat:collection_category") == "T1"]
-    print(f"{name}: {len(items)} passes found, {len(keep)} Tier 1", flush=True)
+    groups: dict = {}
+    for it in sorted(keep, key=lambda it: it["id"]):
+        p = it["properties"]
+        groups.setdefault((p["datetime"][:10], p.get("platform"), p.get("landsat:wrs_path")), []).append(it)
+    print(f"{name}: {len(items)} scenes found, {len(keep)} Tier 1, {len(groups)} overpasses", flush=True)
     rows, errs = [], []
     with ThreadPoolExecutor(10) as ex:
-        fut = {ex.submit(one_pass, it, tr, shape, zones, out): it["id"] for it in keep}
+        fut = {ex.submit(one_pass, g, tr, shape, zones, out, site_crs(site)): g[0]["id"] for g in groups.values()}
         for f in as_completed(fut):
             try:
                 rows.append(f.result())
@@ -227,6 +256,11 @@ def ground(name: str, date: str) -> None:
             bands = []
             for b in ("B04", "B03", "B02"):
                 with rasterio.open(sign("sentinel-2-l2a", a[b]["href"])) as src:
+                    if src.crs != site_crs(site):     # a tile of the neighbouring UTM zone
+                        with WarpedVRT(src, crs=site_crs(site), transform=tr, width=shape[1], height=shape[0],
+                                       resampling=Resampling.bilinear, nodata=0) as vrt:
+                            bands.append(vrt.read(1))
+                        continue
                     c = (tr.c - src.transform.c) / src.transform.a
                     r = (tr.f - src.transform.f) / src.transform.e
                     win = Window(int(round(c)), int(round(r)), shape[1], shape[0])

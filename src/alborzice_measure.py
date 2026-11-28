@@ -43,6 +43,10 @@ SITES = {
     # clear-sky ceiling of "bright and not snow" above the height (first screen), margin over the footprint's own level
     "damavand": dict(zone_m=4000, bright_max=0.035, core_margin=0.03, early=(1984, 1999), late=(2013, 2026)),
     "takht": dict(zone_m=3800, bright_max=0.02, core_margin=0.02, early=(1984, 1999), late=(2013, 2026)),
+    # the sequel (28 Nov 2026): Zard-Kuh's cirque glaciers (karstic, Moussavi 2009) above 3,600 m in a 20 km square;
+    # Sabalan above 3,800 m (snowline about 4,000 m, Moussavi 2009) in a 12 km square
+    "zardkuh": dict(zone_m=3600, bright_max=0.02, core_margin=0.02, early=(1984, 1999), late=(2013, 2026)),
+    "sabalan": dict(zone_m=3800, bright_max=0.02, core_margin=0.02, early=(1984, 1999), late=(2013, 2026)),
 }
 VETO: dict = {            # date of a pass: why the eye rejected it (vet_<site>.jpg, looked at on 13 Nov 2026)
     "damavand": {
@@ -55,6 +59,15 @@ VETO: dict = {            # date of a pass: why the eye rejected it (vet_<site>.
         "1994-09-19": "fresh snowfall: white on the northern ridges where no other year has any (6.2 km2)",
         "2000-09-03": "cloud shadows over the cirques",
         "2022-09-08": "cloud wisps over the cirques",
+    },
+    "zardkuh": {            # vet_zardkuh.jpg and the full squares, looked at on 28 Nov 2026
+        "1994-09-19": "a cloud and its shadow over the cirques east of the main summit",
+        "1998-08-29": "a cloud and its shadow over the south-east end of the ridge",
+    },
+    "sabalan": {            # vet_sabalan.jpg, looked at on 28 Nov 2026
+        "1991-09-25": "a cloud and its shadow over the south side of the counted zone",
+        "2014-09-08": "a cloud over the north-east of the counted zone",
+        "2026-09-25": "fresh snow of mid-September still on the north side (09-09: 3.35 km2, 09-17: 4.00 km2)",
     },
 }
 PX = 9e-4                                             # km2 of a 30 m pixel
@@ -188,9 +201,10 @@ def measure(name: str) -> dict:
 def sheet(name: str, chosen: list, foot: np.ndarray, zone: np.ndarray) -> None:
     """Every chosen pass in false colour (snow cyan, cloud white), zoomed on the footprint, footprint edge in yellow."""
     rr, cc = np.where(foot)
-    r0, r1, c0, c1 = max(0, rr.min() - 20), min(400, rr.max() + 20), max(0, cc.min() - 20), min(400, cc.max() + 20)
+    nr, nc = foot.shape
+    r0, r1, c0, c1 = max(0, rr.min() - 20), min(nr, rr.max() + 20), max(0, cc.min() - 20), min(nc, cc.max() + 20)
     side = max(r1 - r0, c1 - c0)
-    r1, c1 = min(400, r0 + side), min(400, c0 + side)
+    r1, c1 = min(nr, r0 + side), min(nc, c0 + side)
     edge = foot & ~ndimage.binary_erosion(foot)
     try:
         font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 22)
@@ -211,7 +225,14 @@ def sheet(name: str, chosen: list, foot: np.ndarray, zone: np.ndarray) -> None:
 
 
 def main() -> None:
-    series = {name: measure(name) for name in SITES}
+    names = sys.argv[1:] or list(SITES)
+    old = json.loads((DATA / "series.json").read_text()) if (DATA / "series.json").exists() else {}
+    series = {name: measure(name) for name in names}
+    if not {"damavand", "takht"} <= set(names):       # the sequel's sites alone: keep what is stored, add these
+        old.update(series)
+        (DATA / "series.json").write_text(json.dumps(old, ensure_ascii=False, indent=1))
+        print("wrote", DATA / "series.json", "for", names, file=sys.stderr)
+        return
     # the runs of low summers the film names (Persian years), each checked against the ranks
     for name, (g0, g1), worst in (("damavand", (2022, 2025), 8), ("takht", (2021, 2025), 5)):
         ranks = [series[name]["rank"][str(y) if str(y) in series[name]["rank"] else y] for y in range(g0, g1 + 1)]
@@ -221,10 +242,11 @@ def main() -> None:
     t = series["takht"]
     assert t["median_late"] / t["median_early"] <= 0.36 and t["p_medians"] < 0.01 and 0.9 <= t["bridge"]["ratio"] <= 1.1
     series["facts"] = dict(takht_headline="number", fut_low="number")     # "about 70 % less" holds; Rounce Table S5: 71 +- 9 %
-    for name in SITES:
+    for name in names:
         ys = [x["year"] for x in series[name]["years"]]
         print(f"{name}: measured summers {len(ys)}: {ys}")
-    (DATA / "series.json").write_text(json.dumps(series, ensure_ascii=False, indent=1))
+    old.update(series)
+    (DATA / "series.json").write_text(json.dumps(old, ensure_ascii=False, indent=1))
     print("wrote", DATA / "series.json", file=sys.stderr)
 
 
