@@ -42,6 +42,13 @@ REQ = dict(
     jet=("reanalysis-era5-pressure-levels-monthly-means",
          dict(product_type=["monthly_averaged_reanalysis"], variable=["u_component_of_wind"], pressure_level=["250", "200"],
               year=YEARS, month=MONTHS, time=["00:00"], area=[55.0, 44.0, 20.0, 64.0]), "jet_u_monthly_1991_2020.nc"),
+    # the vapour flux on each winter day at 12 UTC (Dec-Feb 1991-2020): the mean flux points east along the Gulf, so the
+    # reel's moisture lines come from the days it rained on the Zagros (src/coasts_wetdays.py), not from the mean
+    ivt_djf=("reanalysis-era5-single-levels",
+             dict(product_type=["reanalysis"], variable=["vertical_integral_of_eastward_water_vapour_flux",
+                                                         "vertical_integral_of_northward_water_vapour_flux"],
+                  year=YEARS, month=["01", "02", "12"], day=[f"{d:02d}" for d in range(1, 32)], time=["12:00"]),
+             "ivt_djf_12utc_1991_2020.nc"),
     # ERA5's own relative humidity: the second method for the RH computed from monthly-mean t and q in coasts_analysis.py
     rh=("reanalysis-era5-pressure-levels-monthly-means",
         dict(product_type=["monthly_averaged_reanalysis"], variable=["relative_humidity"], pressure_level=["700", "500"],

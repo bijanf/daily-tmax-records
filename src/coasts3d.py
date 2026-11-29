@@ -11,7 +11,9 @@ Terrains (heights in m above the Caspian's surface, -28 m, as in the Caspian rai
 Layers (all from data/coasts/era5, 1991-2020):
     jet        the January 250 hPa core: for each longitude 44-64 E the latitude of the strongest westerly between 20 and
                45 N, and its speed (jet_u_monthly_1991_2020.nc)
-    moisture   Dec-Feb water-vapour flux (viwve, viwvn): stream lines seeded on the Persian Gulf, followed downstream
+    moisture   water-vapour flux on the days it rained on the Zagros (Shahrekord >= 10 mm, Dec-Feb; src/coasts_wetdays.py):
+               stream lines seeded on the Persian Gulf, followed downstream (the Dec-Feb MEAN points east, along the Gulf);
+               the direction is measured, the END is drawn: a line stops where it leaves the winter rain belt
     sinking    Sep-Oct omega at 700 hPa: the grid points over both seas, with the value (positive = sinking): Blender draws
                downward arrows where it is above 0.04 Pa/s (the Gulf), none where it is not (the Caspian)
     columns    the checked station normals (WMO 1991-2020; checks in src/coasts_ghcn_check.py): one year's rain
@@ -43,9 +45,10 @@ TERRAINS = dict(
     iran=dict(box=(44.0, 23.5, 61.0, 40.5), res="01m", deg_px=0.008),
     gulf=dict(box=(49.0, 25.8, 56.8, 32.8), res="15s", deg_px=0.0025),
 )
-# lat, lon: the WMO 1991-2020 station headers (NCEI files; Yasuj's WMO 40836), Kuhrang town from OpenStreetMap
+# lat, lon: Anzali, Bandar Abbas, Bushehr from the WMO 1991-2020 files (coasts_normals.py); Yasuj from the GHCN list
+# (IRM00040836); Kuhrang and Rasht approximate (labels only)
 PLACES = dict(anzali=(37.48, 49.458, "انزلی"), bandarabbas=(27.215, 56.373, "بندرعباس"), bushehr=(28.904, 50.821, "بوشهر"),
-              yasuj=(30.700, 51.550, "یاسوج"), kuhrang=(32.43, 50.12, "کوهرنگ"), rasht=(37.32, 49.62, "رشت"))
+              yasuj=(30.667, 51.583, "یاسوج"), kuhrang=(32.43, 50.12, "کوهرنگ"), rasht=(37.32, 49.62, "رشت"))
 # one year's rain, mm: WMO 1991-2020 (checks: 1981-2010 within 1.3 %; GHCN month by month: Anzali 1,711, Bandar Abbas 173;
 # Bushehr GHCN ~20 % lower, see the README; Yasuj: IRIMO 1987-2010 823.3)
 RAIN_MM = dict(anzali=1713.8, bandarabbas=169.9, bushehr=260.0, yasuj=816.8)
@@ -140,7 +143,7 @@ def jet_path(month: int = 1) -> list:
     return a.round(3).tolist()
 
 
-def moisture_lines(n_seed: int = 60, step_km: float = 12.0, max_km: float = 900.0) -> list:
+def moisture_lines(rain, n_seed: int = 60, step_km: float = 12.0, max_km: float = 900.0, land_km: float = 500.0) -> list:
     """Dec-Feb mean vapour flux, stream lines from seeds on the Persian Gulf, followed downstream (direction only)."""
     import netCDF4 as nc
     a = nc.Dataset(ERA / "single_monthly_1991_2020" / "data_stream-moda_stepType-avgua.nc")
@@ -150,6 +153,11 @@ def moisture_lines(n_seed: int = 60, step_km: float = 12.0, max_km: float = 900.
     sst = clim(np.ma.filled(a["sst"][:].astype(np.float64), np.nan))
     djf = [11, 0, 1]
     u, v = U[djf].mean(0), V[djf].mean(0)
+    wd = DATA / "ivt_wetdays.npz"
+    if wd.exists():                     # the flux of the days it rained on the Zagros (src/coasts_wetdays.py), not the mean
+        z = np.load(wd)
+        assert np.allclose(z["lat"], lat) and np.allclose(z["lon"], lon)
+        u, v = z["u"], z["v"]
     sea = np.isfinite(sst).all(0)
     from scipy.interpolate import RegularGridInterpolator as RGI
     fu = RGI((lat[::-1], lon), u[::-1], bounds_error=False, fill_value=np.nan)
@@ -159,10 +167,22 @@ def moisture_lines(n_seed: int = 60, step_km: float = 12.0, max_km: float = 900.
     pts = np.c_[LO[gulf], LA[gulf]]
     rng = np.random.default_rng(1397)
     pts = pts[rng.choice(len(pts), size=min(n_seed, len(pts)), replace=False)] + rng.uniform(-0.12, 0.12, (min(n_seed, len(pts)), 2))
+    rlat, rlon, rr = rain
+    fr = RGI((rlat[::-1], rlon), np.nan_to_num(rr)[::-1], bounds_error=False, fill_value=0.0)
+    fsea = RGI((lat[::-1], lon), sea[::-1].astype(float), bounds_error=False, fill_value=0.0)
     lines = []
     for x, y in pts:
         P = [(x, y)]
+        wet, over_land = False, 0.0
         for _ in range(int(max_km / step_km)):
+            # the end is DRAWN: a line stops where it leaves the winter rain belt (> 50 mm a month, then < 30), or after
+            # land_km over land if it never meets it; the direction at every step is the measured rain-day flux
+            r = float(fr((y, x)))
+            wet = wet or r > 50.0
+            if (wet and r < 30.0) or over_land > land_km:
+                break
+            if float(fsea((y, x))) < 0.5:
+                over_land += step_km
             uu, vv = float(fu((y, x))), float(fv((y, x)))
             sp = math.hypot(uu, vv)
             if not np.isfinite(sp) or sp < 1e-6:
@@ -207,7 +227,7 @@ def main() -> None:
     F["places"] = {k: dict(lat=v[0], lon=v[1], fa=v[2]) for k, v in PLACES.items()}
     F["rain_mm"] = RAIN_MM
     F["jet"] = jet_path(1)
-    F["moisture"] = moisture_lines()
+    F["moisture"] = moisture_lines(rain)
     F["sinking"] = sinking()
     sk = np.array(F["sinking"])
     gulf = sk[sk[:, 1] < 31]

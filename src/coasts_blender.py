@@ -37,9 +37,9 @@ COL_KM = 70.0                                     # 1 m of rain -> 70 km of colu
 
 # cam keys: [t, lon, lat (looked at), distance km, azimuth (from north, towards the camera), elevation, vertical fov]
 SHOTS = dict(
-    # looking north-west from over the Strait of Hormuz: Bandar Abbas near, Anzali far, on the frame's centre line
+    # looking north from over the Gulf: Bushehr near, Anzali far (the approved pair; the page draws the two columns)
     hook=dict(terrain="iran", ve=8.0, sun=(38.0, 215.0), haze=(2300.0, 0.42),
-              cam=[[0, 52.6, 32.0, 1900, 140, 33, 40], [10, 52.6, 32.2, 1780, 144, 32, 40]]),
+              cam=[[0, 50.9, 32.6, 1900, 186, 33, 40], [10, 50.9, 32.8, 1780, 190, 32, 40]]),
     south=dict(terrain="gulf", ve=6.0, sun=(44.0, 230.0), haze=(1800.0, 0.40), sinking=True,
                cam=[[0, 52.2, 28.9, 520, 212, 20, 42], [12, 52.1, 28.95, 480, 208, 19, 42]]),
     winter=dict(terrain="iran", ve=8.0, sun=(30.0, 200.0), haze=(2300.0, 0.42), jet=True, moisture=True, cloud=(3200.0, 6000.0, 0.5),
