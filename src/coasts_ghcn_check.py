@@ -13,7 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {"BandarAnzali": ROOT / "data/shomal/ghcn/IRM00040718.dly", "Bandarabbas": ROOT / "data/coasts/ghcn/IRM00040875.dly",
-         "BushehrCoastal": ROOT / "data/coasts/ghcn/IR000408570.dly", "Bushehr airport": ROOT / "data/coasts/ghcn/IRM00040858.dly"}
+         "BushehrCoastal": ROOT / "data/coasts/ghcn/IR000408570.dly", "Bushehr airport": ROOT / "data/coasts/ghcn/IRM00040858.dly",
+         "Yasuj": ROOT / "data/coasts/ghcn/IRM00040836.dly"}
+# WMO 1991-2020 normals not in normals_coasts.json (the same NCEI files, Yasuj_40836.csv): the Zagros station for scene 4
+WMO_EXTRA = {"Yasuj": 816.8}
+# Bushehr: the 1991-2020 normal is Bushehr (Coastal) WMO 40857; the 1981-2010 sheet exists only for Bushehr (Airport) 40858,
+# about 5 km away; GHCN IR000408570 is 40857, IRM00040858 the airport.
 
 
 def daily(path: Path) -> dict:
@@ -48,9 +53,21 @@ def main() -> None:
             if ok:
                 years.append((y, tot))
         mean = sum(t for _, t in years) / len(years) if years else float("nan")
+        # month by month: every calendar month averaged over all its months with >= 90 % of days, then the twelve summed
+        mm, nmin = 0.0, 99
+        for m in range(1, 13):
+            tots = []
+            for y in range(1991, 2021):
+                nd = calendar.monthrange(y, m)[1]
+                vals = [dd[(y, m, d)] for d in range(1, nd + 1) if (y, m, d) in dd]
+                if len(vals) >= 0.9 * nd:
+                    tots.append(sum(vals) * nd / len(vals))
+            nmin = min(nmin, len(tots))
+            mm += sum(tots) / len(tots) if tots else float("nan")
         wmo = N.get(name, N.get("BushehrCoastal") if "Bushehr" in name else None)
-        print(f"{name:16s} GHCN 1991-2020: {len(years):2d} complete years, mean {mean:7.1f} mm  | WMO normal {wmo['annual'] if wmo else float('nan'):7.1f} mm"
-              f"  | ratio {mean / wmo['annual'] if wmo else float('nan'):.2f}")
+        ann = wmo["annual"] if wmo else WMO_EXTRA[name]
+        print(f"{name:16s} GHCN 1991-2020: {len(years):2d} complete years, mean {mean:7.1f} mm; month by month {mm:7.1f} mm"
+              f" (fewest {nmin} yr in a month)  | WMO 1991-2020 {ann:7.1f} mm  | ratios {mean / ann:.2f}, {mm / ann:.2f}")
 
 
 XLS = Path.home() / "Documents/shomal_reel/checks/normals/wmo_1981_2010_iran/WMO_Normals_Excel_IRAN_060719.xls"

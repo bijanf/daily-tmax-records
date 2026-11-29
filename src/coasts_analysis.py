@@ -87,10 +87,48 @@ def main() -> None:
         out[f"H2_u250_{b}"] = mean(C["u250"], b)
         out[f"H2_w700_{b}"] = mean(C["w700"], b)
         out[f"H2_w500_{b}"] = mean(C["w500"], b)
-    lonband = (lon >= 50.0) & (lon <= 56.0)
-    jet = C["u250"][:, :, lonband].mean(axis=2)                                  # (12, lat)
-    out["H2_jet_core_lat_50_56E"] = [float(lat[np.argmax(jet[i])]) for i in range(12)]
-    out["H2_jet_core_speed_50_56E"] = [float(jet[i].max()) for i in range(12)]
+    # H2b: does the air over each sea let clouds grow? (from monthly-mean t and q, so a comparison, not a sounding)
+    #   LTS = potential temperature at 700 hPa minus that of the sea surface (K): large = a lid of warm air aloft (sinking air)
+    #   RH at 700 and 500 hPa (%): the dryness of the air the clouds would have to grow into
+    #   theta-e at 850 minus theta-e at 500 (K): positive = potentially unstable
+    def theta(T, p):
+        return T * (1000.0 / p) ** 0.2857
+
+    def rh(T, q, p):
+        e = q * p / (0.622 + 0.378 * q)
+        es = 6.112 * np.exp(17.67 * (T - 273.15) / (T - 29.65))
+        return 100.0 * e / es
+
+    def theta_e(T, q, p):
+        return theta(T, p) * np.exp(2.501e6 * q / (1004.0 * T))
+    for s in ("caspian_sea", "gulf_sea"):
+        out[f"H2b_LTS_{s}"] = mean(theta(C["t700"], 700.0) - C["sst"], s)
+        out[f"H2b_RH700_{s}"] = mean(rh(C["t700"], C["q700"], 700.0), s)
+        out[f"H2b_RH500_{s}"] = mean(rh(C["t500"], C["q500"], 500.0), s)
+        out[f"H2b_dthetae_850_500_{s}"] = mean(theta_e(C["t850"], C["q850"], 850.0) - theta_e(C["t500"], C["q500"], 500.0), s)
+        out[f"H2b_w500_{s}"] = mean(C["w500"], s)
+        out[f"H2b_w700_{s}"] = mean(C["w700"], s)
+    # the second method for RH: ERA5's own relative humidity (monthly means of the 6-hourly RH, not RH of the means)
+    r = nc.Dataset(D / "rh_monthly_1991_2020.nc")
+    rlev = list(r["pressure_level"][:].data.astype(int))
+    assert np.allclose(r["latitude"][:].data, lat) and np.allclose(r["longitude"][:].data, lon)
+    rr = np.ma.filled(r["r"][:].astype(np.float64), np.nan)
+    for L in (700, 500):
+        c = clim(rr[:, rlev.index(L)])
+        for s in ("caspian_sea", "gulf_sea"):
+            out[f"H2b_RH{L}_era5_{s}"] = mean(c, s)
+    # the jet core from the wide-latitude file (20-55 N; the main box stops at 40 N and clipped the summer core)
+    j = nc.Dataset(D / "jet_u_monthly_1991_2020.nc")
+    jlat, jlon = j["latitude"][:].data, j["longitude"][:].data
+    jlev = list(j["pressure_level"][:].data.astype(int))
+    ju = np.ma.filled(j["u"][:].astype(np.float64), np.nan)
+    band = (jlon >= 50.0) & (jlon <= 56.0)
+    for L in (250, 200):
+        prof = clim(ju[:, jlev.index(L)])[:, :, band].mean(axis=2)              # (12, lat)
+        k = np.argmax(prof, axis=1)
+        assert all(jlat[0] - 1 > jlat[i] > jlat[-1] + 1 for i in k), "core on the edge of the box"
+        out[f"H2_jet_core_lat_{L}_50_56E"] = [float(jlat[i]) for i in k]
+        out[f"H2_jet_core_speed_{L}_50_56E"] = [float(prof[m, k[m]]) for m in range(12)]
     # H3
     out["H3_southward_ivt_caspian_sea"] = mean(-C["viwvn"], "caspian_sea")
     az = np.radians(20.0)

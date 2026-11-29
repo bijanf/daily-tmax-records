@@ -38,6 +38,14 @@ REQ = dict(
                            "specific_humidity"],
                  pressure_level=["1000", "925", "850", "700", "500", "250"],
                  year=YEARS, month=MONTHS, time=["00:00"]), "levels_monthly_1991_2020.nc"),
+    # the jet's whole latitude profile (the main box stops at 40 N, which clips the summer and early-autumn core)
+    jet=("reanalysis-era5-pressure-levels-monthly-means",
+         dict(product_type=["monthly_averaged_reanalysis"], variable=["u_component_of_wind"], pressure_level=["250", "200"],
+              year=YEARS, month=MONTHS, time=["00:00"], area=[55.0, 44.0, 20.0, 64.0]), "jet_u_monthly_1991_2020.nc"),
+    # ERA5's own relative humidity: the second method for the RH computed from monthly-mean t and q in coasts_analysis.py
+    rh=("reanalysis-era5-pressure-levels-monthly-means",
+        dict(product_type=["monthly_averaged_reanalysis"], variable=["relative_humidity"], pressure_level=["700", "500"],
+             year=YEARS, month=MONTHS, time=["00:00"]), "rh_monthly_1991_2020.nc"),
 )
 
 
@@ -54,7 +62,7 @@ def main() -> None:
             continue
         t0 = time.time()
         tmp = dst.with_suffix(".part")
-        c.retrieve(ds, req | dict(area=AREA, data_format="netcdf", download_format="unarchived"), str(tmp))
+        c.retrieve(ds, dict(area=AREA) | req | dict(data_format="netcdf", download_format="unarchived"), str(tmp))
         tmp.rename(dst)
         print(f"fetched {file} in {time.time() - t0:.0f} s, {dst.stat().st_size / 1e6:.1f} MB", flush=True)
         if zipfile.is_zipfile(dst):                 # averaged and accumulated fields arrive as a zip of two files
