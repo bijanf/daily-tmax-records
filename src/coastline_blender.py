@@ -47,7 +47,7 @@ SHOTS = dict(
                 cam=[[0, 53.98, 37.10, 46, 8, 62, 40], [11.0, 53.98, 37.10, 44, 4, 61, 40]]),
     # the Gorgan Bay reel's own pictures, 1374 then 1405, from the north-west over the sea
     gorgan=dict(terrain="gorgan", ve=4.0, sun=(40.0, 200.0), haze=(500.0, 0.35), mix=("flip",),
-                cam=[[0, 53.72, 36.84, 56, 350, 74, 40], [7.5, 53.72, 36.84, 52, 352, 73, 40]]),   # steep: the frame stays on the pictures
+                cam=[[0, 53.72, 36.84, 56, 350, 74, 40], [8.0, 53.72, 36.84, 52, 352, 73, 40]]),   # steep: the frame stays on the pictures
     end=dict(terrain="iran", ve=8.0, sun=(24.0, 230.0), haze=(2300.0, 0.42),
              cam=[[0, 51.0, 38.0, 2200, 192, 44, 40], [9.5, 51.0, 38.0, 2350, 198, 46, 40]]),
 )

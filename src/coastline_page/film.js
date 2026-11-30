@@ -173,10 +173,10 @@ async function main() {
       o.peak.setAttribute("cx", X(c.peak[0])); o.peak.setAttribute("cy", Y(c.peak[1])); o.peak.style.opacity = pk;
       o.last.setAttribute("cx", X(c.last[0])); o.last.setAttribute("cy", Y(c.last[1])); o.last.style.opacity = ls;
       o.drop.setAttribute("x1", X(c.last[0]) - 26); o.drop.setAttribute("x2", X(c.last[0]) - 26);
-      o.drop.setAttribute("y1", Y(c.peak[1])); o.drop.setAttribute("y2", Y(c.last[1])); o.drop.style.opacity = ls;
+      o.drop.setAttribute("y1", Y(c.mean1374)); o.drop.setAttribute("y2", Y(c.mean1405)); o.drop.style.opacity = ls;   // the two years' means (audit 1)
       const L = [["ترازِ کاسپین، ۱۳۷۱ تا ۱۴۰۵", 984 - 34, y0 + 18, p, "right"], ["۱۳۷۴", X(c.peak[0]) + x0 + 18, y0 + 60 + Y(c.peak[1]) - 54, pk, "left"],
                  ["۱۴۰۵", X(c.last[0]) + x0 - 18, y0 + 60 + Y(c.last[1]) + 14, ls, "right"],
-                 ["حدودِ ۲٫۵ متر", X(c.last[0]) + x0 - 40, y0 + 60 + (Y(c.peak[1]) + Y(c.last[1])) / 2 - 20, ls, "right"]];
+                 ["حدودِ ۲٫۵ متر", X(c.last[0]) + x0 - 40, y0 + 60 + (Y(c.mean1374) + Y(c.mean1405)) / 2 - 20, ls, "right"]];
       L.forEach(([text, x, y, a, anchor], k) => { const e = o.labs[k]; e.innerHTML = ""; decimals(e, text);
         css(e, { display: "block", fontSize: k === 0 ? "32px" : "30px", fontWeight: k === 0 ? 800 : 700, top: y, opacity: a,
                  color: k === 1 || k === 3 ? "#A03129" : "#2E2118" });

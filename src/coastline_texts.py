@@ -48,45 +48,49 @@ def level_series() -> dict:
     y1374 = np.mean([v for d, v in S if (d.year, d.month) >= (1995, 3) and (d.year, d.month) < (1996, 3)])
     y1405 = np.mean([v for d, v in S if (d.year, d.month) >= (2026, 3)])
     return dict(t=[round(x, 3) for x in t], z=[round(x, 3) for x in z], peak=[round(t[i], 3), round(z[i], 3)],
-                drop=round(float(y1374 - y1405), 2), last=[round(t[-1], 3), round(z[-1], 3)])
+                drop=round(float(y1374 - y1405), 2), last=[round(t[-1], 3), round(z[-1], 3)],
+                mean1374=round(float(y1374), 3), mean1405=round(float(y1405), 3))
 
 
 def scenes(F: dict) -> list:
     S = summary()
     g_half, g_strict, a_half = S[("gomishan", "half")], S[("gomishan", "strict")], S[("astara", "half")]
-    med_lo, med_hi = sorted([float(g_strict["shift_median_km"]), float(g_half["shift_median_km"])])
-    p90 = max(float(g_half["shift_p90_km"]), float(g_strict["shift_p90_km"]))
+    # Gomishan measured to the 1374 water edge (the gold line: the flooded lagoon's inner shore), audit round 1
+    from coastline_landward import stats
+    LW = stats()
+    meds = [v[0] for v in LW.values()]
+    p90 = min(v[1] for v in LW.values())
     area = float(g_half["gained_km2"])
     ast = float(a_half["shift_median_km"]) * 1000
     L = level_series()
     assert 2.3 <= L["drop"] <= 2.6, L["drop"]                       # «حدودِ ۲٫۵ متر»
-    assert 2.0 <= med_lo <= 2.5 and 3.0 <= med_hi <= 3.5, (med_lo, med_hi)       # «حدودِ ۲ تا ۳ کیلومتر»
-    assert 4.5 <= p90 <= 5.5, p90                                    # «جاهایی تا حدودِ ۵ کیلومتر»
+    assert 4.4 <= min(meds) and max(meds) <= 5.4, meds                # «حدودِ ۵ کیلومتر»
+    assert 8.0 <= p90 <= 9.0, p90                                    # «جاهایی تا حدودِ ۸ کیلومتر» (the 90th percentile)
     assert 180 <= area <= 220, area                                  # «حدودِ ۲۰۰ کیلومترِ مربع»
     assert 100 <= ast <= 170, ast                                    # «حدودِ ۱۳۰ متر»
     pg, pa = F["terrains"]["gomishan"]["pics"], F["terrains"]["astara"]["pics"]
     return [
         dict(key="hook", length=9.0, title="ساحلِ کاسپین // از ۱۳۷۴ چقدر {عقب رفته}؟", small="گمیشان، از ماهواره", small_at=[1.2],
              dates=[fa_date(pg["1995"]["date"]), "شهریور و مهرِ ۱۴۰۵"], flip=[3.0, 4.6],          # 2026: the median of the September passes
-             sources="Landsat 5, 8 (USGS, via Microsoft Planetary Computer) · SRTM / GMT"),
-        dict(key="level", length=9.0, title="۱۳۷۴: {بالاترین} ترازِ دریا", small="در ۳۰ سالِ اندازه‌گیریِ ماهواره‌ای // حالا حدودِ ۲٫۵ متر پایین‌تر",
-             small_at=[1.4, 4.0], chart=dict(at=2.0, **L),
-             sources="NASA Global Water Monitor (satellite altimetry) · CASPCOM gauges"),
-        dict(key="gomishan", length=12.5, title="گمیشان: ساحل // حدودِ ۲ تا ۳ کیلومتر {عقب رفته}",
-             small="جاهایی تا حدودِ ۵ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع دریا و تالاب حالا خشکی است", small_at=[2.6, 5.6],
-             chips=[dict(text="خطِ طلایی: لبه‌ی دریا در ۱۳۷۴", at=0.8, slot=0)],
+             sources="Landsat 5, 8, 9 (USGS, via Microsoft Planetary Computer) · SRTM / GMT"),
+        dict(key="level", length=9.0, title="۱۳۷۴: {بالاترین} ترازِ دریا // در ۹۰ سالِ اخیر", small="حالا حدودِ ۲٫۵ متر پایین‌تر",
+             small_at=[1.6], chart=dict(at=2.0, **L),
+             sources="CASPCOM gauges (Baku, Makhachkala: highest annual mean since 1934) · NASA altimetry"),
+        dict(key="gomishan", length=12.5, title="گمیشان: لبه‌ی آب // حدودِ ۵ کیلومتر {عقب رفته}",
+             small="جاهایی تا حدودِ ۸ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع دریا و تالاب حالا خشکی است", small_at=[2.6, 5.6],
+             chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=0.8, slot=0)],
              sources="Landsat 1995, 2026 (USGS) · Khoshravan et al. 2023"),
         dict(key="astara", length=11.5, title="همان ۲٫۵ متر، // در {آستارا}", small="ساحل فقط حدودِ ۱۳۰ متر عقب رفته // ساحلِ شیب‌دار کم جابه‌جا می‌شود، ساحلِ صاف زیاد",
              small_at=[3.4, 6.0], dates=[fa_date(pa["1995"]["date"]), fa_date(pa["2026"]["date"])], flip=[1.2, 2.6],
-             chips=[dict(text="خطِ طلایی: لبه‌ی دریا در ۱۳۷۴", at=3.0, slot=0)],
-             sources="Landsat 1995, 2026 (USGS) · Enayati et al. 2022"),
+             chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=3.0, slot=0)],
+             sources="Landsat 1995, 2026 (USGS)"),
         dict(key="memory", length=11.0, title="پیش از ۱۳۷۴، // دریا {جلو آمده بود}",
-             small="۱۳۵۴ تا ۱۳۷۹: آستارا حدودِ ۴۵۰ متر، گمیشان حدودِ ۵ کیلومتر // درخت‌ها و خانه‌هایی زیرِ آب رفت",
+             small="۱۳۵۴ تا حدودِ ۱۳۸۰: آستارا حدودِ ۴۵۰ متر، گمیشان حدودِ ۵ کیلومتر // درخت‌ها و خانه‌هایی زیرِ آب رفت",
              small_at=[1.4, 4.4], sources="Kakroodi et al. 2014, Journal of Coastal Research"),
-        dict(key="gorgan", length=7.5, title="خلیجِ گرگان: // تقریباً {نیمی از آبش} رفته", small="۵۶۰ کیلومترِ مربع در ۱۳۷۴، ۲۹۴ در ۱۴۰۵",
+        dict(key="gorgan", length=8.0, title="خلیجِ گرگان: // تقریباً {نیمی از آبش} رفته", small="حدودِ ۵۶۰ کیلومترِ مربع در ۱۳۷۴، حدودِ ۲۹۴ در ۱۴۰۵",
              small_at=[1.6], dates=["شهریورِ ۱۳۷۴", "مرداد تا مهرِ ۱۴۰۵"], flip=[0.4, 1.4],
              sources="Landsat (USGS), the Gorgan Bay reel's measure"),
-        dict(key="end", length=9.5, title="دریا همه‌جا همان‌قدر پایین آمد؛ // ساحلِ صاف {کیلومترها} عقب رفت",
+        dict(key="end", length=9.5, title="دریا همه‌جا تقریباً همان‌قدر پایین آمد؛ // ساحلِ کم‌شیب {کیلومترها} عقب رفت",
              small="سؤالِ بعدی‌تان درباره‌ی کاسپین چیست؟ // در کامنت بنویسید", small_at=[3.0, 4.4], sources=""),
     ]
 
