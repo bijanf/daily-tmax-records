@@ -23,6 +23,16 @@ from get_coastline import G, NORTH_LIMIT, OFFSET, OUT, SCALE, SEGMENTS, WGS, YEA
 from get_urmia import ENV, signed  # noqa: E402
 
 
+def clear_share(feat, box) -> float:
+    W, S, E, N = box
+    with Env(**ENV):
+        with rasterio.open(signed(feat["assets"]["qa_pixel"]["href"])) as q:
+            b = transform_bounds(WGS, q.crs, W, S, E, N)
+            win = from_bounds(*b, transform=q.transform).round_offsets(op="floor").round_lengths(op="ceil")
+            qa = q.read(1, window=win.intersection(Window(0, 0, q.width, q.height)))
+    return float((((qa & 1) == 0) & ((qa & 0b11110) == 0)).mean())
+
+
 def rgb_of(feat, box, T, shape):
     a = feat["assets"]
     W, S, E, N = box
@@ -57,10 +67,11 @@ def main() -> None:
     for year in (1995, 2026):
         feats = search(box, year, prs, YEARS[year])
         best, score = None, -1
-        for f in feats:                                   # the clearest pass over the box (its own cloud cover is scene-wide)
-            cc = f["properties"].get("eo:cloud_cover") or 0
-            if 100 - cc > score:
-                best, score = f, 100 - cc
+        for f in feats:                                   # the clearest pass over the box itself (QA: no fill, cloud, shadow,
+            sc = clear_share(f, box)                      # cirrus), not the scene-wide cloud cover
+            print(f"   {f['id']}  clear {sc:.3f}", flush=True)
+            if sc > score:
+                best, score = f, sc
         img = rgb_of(best, box, T, (ny, nx))
         pics[year] = (img, best["id"])
         z = dict(np.load(OUT / f"{seg}_{year}.npz"))
