@@ -105,10 +105,14 @@ async function main() {
     segs.forEach((e, k) => { e.style.width = k < i ? "100%" : k === i ? (100 * clamp(dt / S.length)).toFixed(1) + "%" : "0"; });
     const W = setWords(S, i);
     W.lines.forEach((ln, k) => { const p = i === 0 ? 1 : easeOut(seg(dt, 0.08 * k, 0.32 + 0.08 * k)); css(ln, { opacity: (0.12 + 0.88 * p).toFixed(3), transform: `translateY(${(22 * (1 - p)).toFixed(1)}px)` }); });
-    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at, at + 0.4));
-      css(ln, { opacity: p.toFixed(3), transform: `translateY(${(14 * (1 - p)).toFixed(1)}px)` }); });
-    smc.style.opacity = W.smalls.length && Math.max(...W.smalls.map(e => +e.style.opacity)) > 0 ? "1" : "0";
-    let below = W.bottom + 24;
+    // each small line opens its own room just before it fades in (the card grows smoothly; no empty reserved lines, 30 Nov)
+    let open = 0;
+    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at, at + 0.4)),
+      o = easeOut(seg(dt, at - 0.35, at)), lh = parseFloat(getComputedStyle(ln).lineHeight);
+      open = Math.max(open, o);
+      css(ln, { opacity: p.toFixed(3), transform: `translateY(${(14 * (1 - p)).toFixed(1)}px)`, maxHeight: (o * lh).toFixed(1) + "px", overflow: "hidden" }); });
+    smc.style.opacity = open > 0 ? Math.min(1, 3 * open).toFixed(3) : "0";
+    let below = (open > 0 ? parseFloat(smc.style.top) + smc.offsetHeight : parseFloat(head.style.top) + hc.offsetHeight) + 24;
     (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)) * (c.until ? 1 - easeOut(seg(dt, c.until, c.until + 0.3)) : 1);
       chip(j, c.text, 984, below + 66 * (c.slot || 0), a); });
     if ((S.chips || []).length) below += 66 * (1 + Math.max(...S.chips.map(c => c.slot || 0)));
@@ -145,6 +149,7 @@ async function main() {
     }
     (S.pins || []).forEach(k => pin(k, P[k], easeOut(seg(dt, 0.6, 1.0)), below + 60));
     src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
+    if (S.sources && src.getBoundingClientRect().left < 40) window.OVERLAP = (window.OVERLAP || 0) + 1;   // off the frame's edge
     return i;
   };
   window.READY = true;

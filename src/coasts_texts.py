@@ -64,7 +64,7 @@ def scenes() -> list[dict]:
              small_at=[2.0, 6.4, 7.8],
              chips=[dict(text="طلایی: رودباد، حدودِ ۱۰ تا ۱۲ کیلومتر بالا", at=0.8, slot=0, until=6.0),
                     dict(text="آبی: جریانِ بخار، روزهای پربارش", at=6.2, slot=0)],
-             sources="ERA5 1991-2020 · GHCN Shahrekord (79 days ≥ 10 mm) · Rousta et al. 2023 · drawn: streaks, line ends, cloud"),
+             sources="ERA5 · GHCN Shahrekord · Rousta 2023 · drawn: streaks, line ends, cloud"),
         dict(key="zagros", length=8.5, title="و بیشترش روی {زاگرس} می‌بارد، // نه روی ساحل", small="یاسوج، بیش از سه برابرِ بوشهر",
              small_at=[1.4], gauges=[gauge("bushehr"), gauge("yasuj")], person_m=1.75,
              sources="WMO normals 1991-2020 · Raziei et al. 2008 · drawn: cloud"),

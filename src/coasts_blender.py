@@ -39,9 +39,9 @@ COL_KM = 70.0                                     # 1 m of rain -> 70 km of colu
 SHOTS = dict(
     # looking north from over the Gulf: Bushehr near, Anzali far (the approved pair; the page draws the two columns)
     hook=dict(terrain="iran", ve=8.0, sun=(38.0, 215.0), haze=(2300.0, 0.42),
-              cam=[[0, 50.3, 34.15, 2650, 186, 44, 40], [8.5, 50.3, 34.25, 2520, 189, 43, 40]]),
+              cam=[[0, 50.3, 34.6, 2950, 186, 44, 40], [8.5, 50.3, 34.6, 2820, 189, 43, 40]]),
     gauges=dict(terrain="iran", ve=8.0, sun=(38.0, 215.0), haze=(2300.0, 0.42),
-                cam=[[0, 50.3, 34.25, 2520, 189, 43, 40], [7.5, 50.3, 34.35, 2440, 192, 42, 40]]),
+                cam=[[0, 50.3, 34.6, 2820, 189, 43, 40], [7.5, 50.3, 34.7, 2740, 192, 42, 40]]),
     # autumn on the Gilan coast: the wind of Anzali's heavy-rain days (ISD, from 345 deg) across the sea, cloud and rain where
     # the Caspian reel's belts are (ILLUSTRATION placed by the stations); a higher, wider view than that reel's autumn shot
     north=dict(terrain="region", ve=3.0, sun=(30.0, 200.0), haze=(1100.0, 0.42), cloud=(900.0, 3600.0, 2.5),
