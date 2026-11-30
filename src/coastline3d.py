@@ -94,6 +94,10 @@ def pack(name: str) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     dem = GS.relief(box, "03s", f"dem_{name}_03s.nc")
     h, lat, lon = S3.relief(dem)
+    # the cached relief must cover this box (30 Nov: a stale file from an older, smaller box left the mesh short of the
+    # pictures; audit 2)
+    assert abs(lon[0] - W) < 0.01 and abs(lon[-1] - E) < 0.01 and abs(min(lat) - S) < 0.01 and abs(max(lat) - N) < 0.01, \
+        (name, "stale relief: delete", dem, (lon[0], lon[-1], min(lat), max(lat)), box)
     z = (np.maximum(h, CASPIAN) - CASPIAN).astype(np.float32)
     (d / "heights_full.bin").write_bytes(z.tobytes())
     full = dict(file=f"{name}/heights_full.bin", nx=int(z.shape[1]), ny=int(z.shape[0]), lat0=float(lat[0]), lat1=float(lat[-1]),

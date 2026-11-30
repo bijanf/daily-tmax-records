@@ -42,7 +42,7 @@ SHOTS = dict(
     gomishan=dict(terrain="gomishan", ve=4.0, sun=(40.0, 200.0), haze=(400.0, 0.35), mix=(1.0,), edge=0.8,
                   cam=[[0, 53.98, 37.10, 42, 12, 63, 40], [12.5, 53.98, 37.08, 36, 16, 64, 40]]),
     astara=dict(terrain="astara", ve=2.0, sun=(38.0, 160.0), haze=(400.0, 0.35), mix=("flip",), edge=3.0,
-                cam=[[0, 48.85, 38.36, 34, 75, 30, 40], [11.5, 48.85, 38.37, 30, 82, 29, 40]]),
+                cam=[[0, 48.87, 38.36, 24, 80, 56, 40], [11.5, 48.87, 38.37, 21, 86, 55, 40]]),   # steep: the frame stays on the close terrain (audit 2)
     memory=dict(terrain="gomishan", ve=4.0, sun=(40.0, 200.0), haze=(400.0, 0.35), mix=(0.0,),
                 cam=[[0, 53.98, 37.10, 46, 8, 62, 40], [11.0, 53.98, 37.10, 44, 4, 61, 40]]),
     # the Gorgan Bay reel's own pictures, 1374 then 1405, from the north-west over the sea

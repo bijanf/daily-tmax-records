@@ -9,7 +9,7 @@ const seg = (t, a, b) => clamp((t - a) / (b - a));
 const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
 function el(tag, cls, parent, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; }
 function css(e, o) { for (const k in o) e.style[k] = typeof o[k] === "number" && k !== "zIndex" && k !== "opacity" ? o[k] + "px" : String(o[k]); return e; }
-function marked(parent, s) { s.split(/(\{[^}]*\})/).forEach(p => { if (!p) return; if (p[0] === "{") el("span", "key", parent, p.slice(1, -1)); else parent.appendChild(document.createTextNode(p)); }); }
+function marked(parent, s) { s.split(/(\{[^}]*\})/).forEach(p => { if (!p) return; if (p[0] === "{") el("span", "key", parent, p.slice(1, -1)); else decimals(parent, p); }); }
 function decimals(parent, s) {             // a Persian decimal in Lalezar (Vazirmatn draws «٫» like «/»)
   s.split(/([۰-۹]+٫[۰-۹]+)/).forEach((p, k) => { if (!p) return; if (k % 2) el("span", "dec", parent, p); else parent.appendChild(document.createTextNode(p)); });
   return parent;
@@ -63,6 +63,8 @@ async function main() {
     o.peak = svg("circle", { r: 11, fill: "#A03129" }, o.svg);
     o.last = svg("circle", { r: 11, fill: "#2E2118" }, o.svg);
     o.drop = svg("line", { stroke: "#A03129", "stroke-width": 4, "stroke-dasharray": "10 8" }, o.svg);
+    o.tick1 = svg("line", { stroke: "#A03129", "stroke-width": 4 }, o.svg);
+    o.tick2 = svg("line", { stroke: "#A03129", "stroke-width": 4 }, o.svg);
     for (let k = 0; k < 4; k++) o.labs.push(decimals(el("div", "barl", stage), ""));
     CH[s.key] = o;
   });
@@ -124,21 +126,15 @@ async function main() {
     segs.forEach((e, k) => { e.style.width = k < i ? "100%" : k === i ? (100 * clamp(dt / S.length)).toFixed(1) + "%" : "0"; });
     const W = setWords(S, i);
     W.lines.forEach((ln, k) => { const p = i === 0 ? 1 : easeOut(seg(dt, 0.08 * k, 0.32 + 0.08 * k)); css(ln, { opacity: (0.12 + 0.88 * p).toFixed(3), transform: `translateY(${(22 * (1 - p)).toFixed(1)}px)` }); });
-    // each small line opens its own room just before it fades in (the card grows smoothly; no empty reserved lines, 30 Nov)
-    let open = 0;
-    let full = W.smalls.length ? 24 : 0;                                // the card's height once every line is in
-    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at - 0.05, at + 0.35)),
-      o = easeOut(seg(dt, at - 0.25, at + 0.05)), lh = parseFloat(getComputedStyle(ln).lineHeight);
+    // each small line opens its room as it fades in (audit 2: no empty card before the words)
+    let open = 0, full = W.smalls.length ? 24 : 0;                     // the card's height once every line is in
+    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at - 0.1, at + 0.3)),
+      o = easeOut(seg(dt, at - 0.1, at + 0.15)), lh = parseFloat(getComputedStyle(ln).lineHeight);
       open = Math.max(open, o); full += lh;
       css(ln, { opacity: p.toFixed(3), transform: `translateY(${(14 * (1 - p)).toFixed(1)}px)`, maxHeight: (o * lh).toFixed(1) + "px", overflow: "hidden" }); });
     smc.style.opacity = open > 0 ? Math.min(1, 3 * open).toFixed(3) : "0";
-    // what sits below (chips, cards, pins) stays put while the lines come in: its place is reserved for the whole card
-    // (audit 2: nothing may move under the text the viewer is reading)
-    let below = (W.smalls.length ? parseFloat(smc.style.top) + full : parseFloat(head.style.top) + hc.offsetHeight) + 24;
-    (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)) * (c.until ? 1 - easeOut(seg(dt, c.until, c.until + 0.3)) : 1);
-      chip(j, c.text, 984, below + 66 * (c.slot || 0), a); });
-    if ((S.chips || []).length) below += 66 * (1 + Math.max(...S.chips.map(c => c.slot || 0)));
-    if (S.bars) {
+    let below = parseFloat(head.style.top) + hc.offsetHeight + 18;
+    const drawBars = () => {
       const o = BAR[S.key], b = S.bars, x0 = 96, w = 828, y0 = below + 6, rowh = 96, h = 92 + rowh * b.items.length, p = easeOut(seg(dt, b.at, b.at + 0.5));
       css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
       css(o.title, { display: "block", right: 1080 - x0 - w + 34, top: y0 + 20, opacity: p });
@@ -152,16 +148,8 @@ async function main() {
           opacity: easeOut(seg(dt, b.at + 1.0 + 0.3 * j, b.at + 1.4 + 0.3 * j)) }); });
       touch(o.rows.flatMap(r => [r.name, r.val]));
       below = y0 + h + 24;
-    }
-    if (S.dates) {                                     // the picture's date, in the column under the text
-      const [a, b] = S.flip, p = seg(dt, a, b), txt = p < 0.5 ? S.dates[0] : S.dates[1];
-      const vis = p < 0.5 ? 1 - 2 * p : 2 * p - 1;     // fades out and back in as the pictures cross
-      dateEl.textContent = txt; dateEl.className = "chip light";
-      css(dateEl, { display: "block", opacity: (easeOut(seg(dt, 0.2, 0.6)) * Math.max(0, Math.min(1, vis * 1.6))).toFixed(3) });
-      css(dateEl, { left: 984 - dateEl.offsetWidth, top: below });
-      below += 80;
-    }
-    if (S.chart) {
+    };
+    const drawChart = () => {
       const o = CH[S.key], c = S.chart, x0 = 96, w = 828, y0 = below + 6, h = 470, p = easeOut(seg(dt, c.at, c.at + 0.5));
       css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
       o.svg.style.display = "block"; css(o.svg, { left: x0, top: y0 + 60, opacity: p });
@@ -174,9 +162,11 @@ async function main() {
       o.last.setAttribute("cx", X(c.last[0])); o.last.setAttribute("cy", Y(c.last[1])); o.last.style.opacity = ls;
       o.drop.setAttribute("x1", X(c.last[0]) - 26); o.drop.setAttribute("x2", X(c.last[0]) - 26);
       o.drop.setAttribute("y1", Y(c.mean1374)); o.drop.setAttribute("y2", Y(c.mean1405)); o.drop.style.opacity = ls;   // the two years' means (audit 1)
+      [[o.tick1, c.mean1374], [o.tick2, c.mean1405]].forEach(([tk, zz]) => { tk.setAttribute("x1", X(c.last[0]) - 40); tk.setAttribute("x2", X(c.last[0]) - 12);
+        tk.setAttribute("y1", Y(zz)); tk.setAttribute("y2", Y(zz)); tk.style.opacity = ls; });
       const L = [["ترازِ کاسپین، ۱۳۷۱ تا ۱۴۰۵", 984 - 34, y0 + 18, p, "right"], ["۱۳۷۴", X(c.peak[0]) + x0 + 18, y0 + 60 + Y(c.peak[1]) - 54, pk, "left"],
                  ["۱۴۰۵", X(c.last[0]) + x0 - 18, y0 + 60 + Y(c.last[1]) + 14, ls, "right"],
-                 ["حدودِ ۲٫۵ متر", X(c.last[0]) + x0 - 40, y0 + 60 + (Y(c.mean1374) + Y(c.mean1405)) / 2 - 20, ls, "right"]];
+                 ["حدودِ ۲٫۵ متر", X(c.last[0]) + x0 - 40, y0 + 60 + Y(c.mean1374) - 22, ls, "right"]];
       L.forEach(([text, x, y, a, anchor], k) => { const e = o.labs[k]; e.innerHTML = ""; decimals(e, text);
         css(e, { display: "block", fontSize: k === 0 ? "32px" : "30px", fontWeight: k === 0 ? 800 : 700, top: y, opacity: a,
                  color: k === 1 || k === 3 ? "#A03129" : "#2E2118" });
@@ -184,8 +174,8 @@ async function main() {
         css(e, { left: anchor === "right" ? x - e.offsetWidth : x }); });
       touch(o.labs);
       below = y0 + h + 24;
-    }
-    if (S.gauges) {
+    };
+    const drawGauges = () => {
       const o = GAU[S.key], x0 = 96, w = 828, y0 = Math.max(600, below + 6), h = 1500 - y0, p = easeOut(seg(dt, 0.2, 0.8));
       const gy = y0 + h - 150, pxm = 600 / S.person_m, colh = Math.min(640, gy - y0 - 40);
       css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
@@ -200,7 +190,30 @@ async function main() {
         css(o.val[j], { left: x + cw / 2 - o.val[j].offsetWidth / 2, top: gy + 64,
           opacity: easeOut(seg(dt, 2.0 + 0.5 * j, 2.4 + 0.5 * j)) }); });
       touch([...o.name, o.pname]); touch(o.val);
-    }
+    };
+    const drawDate = () => {                           // the picture's date, in the column
+      let txt = S.date, vis = 1;
+      if (S.dates) { const [a, b] = S.flip, p = seg(dt, a, b); txt = p < 0.5 ? S.dates[0] : S.dates[1]; vis = p < 0.5 ? 1 - 2 * p : 2 * p - 1; }
+      dateEl.textContent = txt; dateEl.className = "chip light";
+      css(dateEl, { display: "block", opacity: (easeOut(seg(dt, 0.2, 0.6)) * Math.max(0, Math.min(1, vis * 1.6))).toFixed(3) });
+      css(dateEl, { left: 984 - dateEl.offsetWidth, top: below });
+      below += 80;
+    };
+    // the column is stacked in the order things come in (audit 2: nothing may appear ABOVE what the viewer is reading);
+    // every block keeps its room from the scene's start, so nothing moves
+    const blocks = [];
+    if (W.smalls.length) blocks.push({ at: S.small_at[0], draw: () => { css(smc, { top: below }); below += full + 24; } });
+    const slots = {};
+    (S.chips || []).forEach((c, j) => { const k = c.slot || 0; (slots[k] = slots[k] || []).push([c, j]); });
+    Object.values(slots).forEach(list => blocks.push({ at: Math.min(...list.map(([c]) => c.at)), draw: () => {
+      list.forEach(([c, j]) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)) * (c.until ? 1 - easeOut(seg(dt, c.until, c.until + 0.3)) : 1);
+        chip(j, c.text, 984, below, a); });
+      below += 66; } }));
+    if (S.dates || S.date) blocks.push({ at: 0.2, draw: drawDate });
+    if (S.bars) blocks.push({ at: S.bars.at, draw: drawBars });
+    if (S.chart) blocks.push({ at: S.chart.at, draw: drawChart });
+    if (S.gauges) blocks.push({ at: 0.2, draw: drawGauges });
+    blocks.sort((a, b) => a.at - b.at).forEach(b => b.draw());
     (S.pins || []).forEach(k => pin(k, P[k], easeOut(seg(dt, 0.6, 1.0)), below + 60));
     src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
     if (S.sources && src.getBoundingClientRect().left < 40) window.OVERLAP = (window.OVERLAP || 0) + 1;   // off the frame's edge

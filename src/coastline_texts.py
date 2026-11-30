@@ -65,7 +65,7 @@ def scenes(F: dict) -> list:
     L = level_series()
     assert 2.3 <= L["drop"] <= 2.6, L["drop"]                       # «حدودِ ۲٫۵ متر»
     assert 4.4 <= min(meds) and max(meds) <= 5.4, meds                # «حدودِ ۵ کیلومتر»
-    assert 8.0 <= p90 <= 9.0, p90                                    # «جاهایی تا حدودِ ۸ کیلومتر» (the 90th percentile)
+    assert 8.5 <= p90 <= 9.0 and max(v[2] for v in LW.values()) <= 10.0, p90      # «جاهایی تا حدودِ ۹ کیلومتر» (p90 8.6-8.7, max 9.2-9.8)
     assert 180 <= area <= 220, area                                  # «حدودِ ۲۰۰ کیلومترِ مربع»
     assert 100 <= ast <= 170, ast                                    # «حدودِ ۱۳۰ متر»
     pg, pa = F["terrains"]["gomishan"]["pics"], F["terrains"]["astara"]["pics"]
@@ -77,18 +77,19 @@ def scenes(F: dict) -> list:
              small_at=[1.6], chart=dict(at=2.0, **L),
              sources="CASPCOM gauges (Baku, Makhachkala) · NASA altimetry"),
         dict(key="gomishan", length=12.5, title="گمیشان: لبه‌ی آب // حدودِ ۵ کیلومتر {عقب رفته}",
-             small="جاهایی تا حدودِ ۸ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع دریا و تالاب حالا خشکی است", small_at=[2.6, 5.6],
+             small="جاهایی تا حدودِ ۹ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع دریا و تالاب حالا خشکی است", small_at=[2.6, 5.6],
+             date="شهریور و مهرِ ۱۴۰۵",
              chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=0.8, slot=0)],
              sources="Landsat 1995, 2026 (USGS) · Khoshravan et al. 2023"),
-        dict(key="astara", length=11.5, title="همان ۲٫۵ متر، // در {آستارا}", small="ساحل فقط حدودِ ۱۳۰ متر عقب رفته // ساحلِ شیب‌دار کم جابه‌جا می‌شود، ساحلِ صاف زیاد",
+        dict(key="astara", length=11.5, title="همان ۲٫۵ متر، // در {آستارا}", small="ساحل فقط حدودِ ۱۳۰ متر عقب رفته // ساحلِ شیب‌دار کم جابه‌جا می‌شود، ساحلِ کم‌شیب زیاد",
              small_at=[3.4, 6.0], dates=[fa_date(pa["1995"]["date"]), fa_date(pa["2026"]["date"])], flip=[1.2, 2.6],
              chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=3.0, slot=0)],
              sources="Landsat 1995, 2026 (USGS)"),
         dict(key="memory", length=11.0, title="پیش از ۱۳۷۴، // دریا {جلو آمده بود}",
              small="۱۳۵۴ تا حدودِ ۱۳۸۰: آستارا حدودِ ۴۵۰ متر، گمیشان حدودِ ۵ کیلومتر // درخت‌ها و خانه‌هایی زیرِ آب رفت",
-             small_at=[1.4, 4.4], sources="Kakroodi et al. 2014, Journal of Coastal Research"),
+             small_at=[1.4, 4.4], date=fa_date(pg["1995"]["date"]), sources="Kakroodi et al. 2014, Journal of Coastal Research"),
         dict(key="gorgan", length=8.0, title="خلیجِ گرگان: // تقریباً {نیمی از آبش} رفته", small="حدودِ ۵۶۰ کیلومترِ مربع در ۱۳۷۴، حدودِ ۲۹۴ در ۱۴۰۵",
-             small_at=[1.6], dates=["شهریورِ ۱۳۷۴", "مرداد تا مهرِ ۱۴۰۵"], flip=[0.4, 1.4],
+             small_at=[1.6], dates=["شهریورِ ۱۳۷۴", "مرداد تا مهرِ ۱۴۰۵"], flip=[2.2, 3.4],          # 1374 long enough to see (audit 2)
              sources="Landsat (USGS), the Gorgan Bay reel's measure"),
         dict(key="end", length=9.52, title="دریا همه‌جا تقریباً همان‌قدر پایین آمد؛ // ساحلِ کم‌شیب {کیلومترها} عقب رفت",
              small="سؤالِ بعدی‌تان درباره‌ی کاسپین چیست؟ // در کامنت بنویسید", small_at=[3.0, 4.4], sources=""),
@@ -98,7 +99,7 @@ def scenes(F: dict) -> list:
 def reading(sc: list) -> None:
     for s in sc:
         full = words(s["title"].replace("//", " ")) + words((s.get("small") or "").replace("//", " "))
-        half = sum(words(c["text"]) for c in s.get("chips", [])) + sum(words(d) for d in s.get("dates", []))
+        half = sum(words(c["text"]) for c in s.get("chips", [])) + sum(words(d) for d in s.get("dates", [])) + words(s.get("date"))
         if "chart" in s:
             half += 4
         need = 1.0 + (full + 0.5 * half) / 2.5
