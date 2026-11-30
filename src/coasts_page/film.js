@@ -1,0 +1,152 @@
+/* «دو ساحل» (coasts_fa): the Persian paper over Blender's frames (from the Caspian rain reel's page, src/shomal_page). Every
+   word, number and pin comes from /build/film.json (src/coasts_texts.py) and the pins Blender projected for the frame
+   (src/coasts_blender.py). Cards sit under the text column (the owner's reading order, 28 Nov 2026): the water columns
+   (gauges, beside a person of 1.75 m) and a bar card (two numbers to one scale). window.setFrame(src, prev, mix) puts the
+   3D frame under the paper; window.renderAt(t, pins) draws the moment t. */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
+function el(tag, cls, parent, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function css(e, o) { for (const k in o) e.style[k] = typeof o[k] === "number" && k !== "zIndex" && k !== "opacity" ? o[k] + "px" : String(o[k]); return e; }
+function marked(parent, s) { s.split(/(\{[^}]*\})/).forEach(p => { if (!p) return; if (p[0] === "{") el("span", "key", parent, p.slice(1, -1)); else parent.appendChild(document.createTextNode(p)); }); }
+function decimals(parent, s) {             // a Persian decimal in Lalezar (Vazirmatn draws «٫» like «/»)
+  s.split(/([۰-۹]+٫[۰-۹]+)/).forEach((p, k) => { if (!p) return; if (k % 2) el("span", "dec", parent, p); else parent.appendChild(document.createTextNode(p)); });
+  return parent;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+async function main() {
+  const stage = document.getElementById("stage"), bg = document.getElementById("bg"), bgp = document.getElementById("bgprev");
+  const F = await (await fetch("/build/film.json")).json();
+  const SC = F.scenes, END = F.end;
+
+  const prog = el("div", null, stage); prog.id = "progress"; const segs = SC.map(() => el("i", null, el("div", "seg", prog)));
+  el("div", "tagbar", stage, F.tag);
+  const head = el("div", "head", stage), hc = el("div", "hc", head);
+  const smc = el("div", "smallcard", stage), sc = el("div", "sc", smc);
+  const src = el("div", "sources", stage, "");
+  const chips = []; for (let k = 0; k < 3; k++) chips.push(el("div", "chip", stage, ""));
+  const pins = {}; for (const [k, P] of Object.entries(F.places)) pins[k] = { chip: el("div", "pin", stage, P.name), dot: el("div", "dot", stage) };
+
+  // the bar card of a scene: a title and two horizontal bars to one scale (from zero)
+  const BAR = {};
+  SC.filter(s => s.bars).forEach(s => {
+    const b = s.bars, o = { card: el("div", "card", stage), title: decimals(el("div", "cardt", stage), b.title) };
+    o.rows = b.items.map(it => ({ bar: el("div", "bar", stage), name: decimals(el("div", "barl", stage), it.name), val: decimals(el("div", "colval", stage), it.label) }));
+    BAR[s.key] = o;
+  });
+  // the water columns of a scene: a year's rain as a depth of water next to a person
+  const GAU = {};
+  SC.filter(s => s.gauges).forEach(s => {
+    const o = { card: el("div", "card", stage), ground: el("div", "ground", stage), pname: el("div", "barl", stage, "یک آدم") };
+    o.glass = s.gauges.map(() => { const g = el("div", "glass", stage); el("i", null, g); return g; });
+    o.name = s.gauges.map(g => el("div", "colname", stage, g.name));
+    o.val = s.gauges.map(g => decimals(el("div", "colval", stage), g.label));
+    o.person = svg("svg", { width: 220, height: 640, viewBox: "0 0 220 640" }, stage);
+    o.person.style.zIndex = 4;
+    svg("circle", { cx: 110, cy: 52, r: 44, fill: "#4a3a2e" }, o.person);
+    svg("path", { d: "M62 118 Q110 100 158 118 L176 330 Q178 350 160 352 L150 352 L142 620 Q141 640 122 640 L116 640 L110 420 L104 640 L98 640 Q79 640 78 620 L70 352 L60 352 Q42 350 44 330 Z", fill: "#4a3a2e" }, o.person);
+    GAU[s.key] = o;
+  });
+
+  await document.fonts.ready;
+  const hideAll = () => {
+    chips.forEach(e => { e.style.display = "none"; });
+    Object.values(BAR).forEach(o => [o.card, o.title, ...o.rows.flatMap(r => [r.bar, r.name, r.val])].forEach(e => { e.style.display = "none"; }));
+    Object.values(GAU).forEach(o => { [o.card, o.ground, o.pname, ...o.glass, ...o.name, ...o.val].forEach(e => { e.style.display = "none"; }); o.person.style.display = "none"; });
+    Object.values(pins).forEach(P => { P.chip.style.display = P.dot.style.display = "none"; });
+  };
+
+  function setWords(s, i) {
+    const k = s.key + ":" + i;
+    if (hc.dataset.k !== k) {
+      hc.dataset.k = k; hc.innerHTML = ""; s.title.split(" // ").forEach(x => marked(el("span", "line", hc), x));
+      sc.innerHTML = ""; (s.small ? s.small.split(" // ") : []).forEach((x, j, all) => decimals(el("span", "s" + (s.key === "end" && j === all.length - 1 ? " ask" : ""), sc), x));
+      head.style.display = "flex"; smc.style.display = s.small ? "flex" : "none";
+      const ls = [...hc.children]; let hf = 64; ls.forEach(e => { e.style.fontSize = ""; e.style.lineHeight = ""; });
+      while (hf > 46 && Math.max(...ls.map(e => e.scrollWidth)) > 768) { hf -= 1; ls.forEach(e => { e.style.fontSize = hf + "px"; e.style.lineHeight = Math.round(hf * 1.4) + "px"; }); }
+      const ss = [...sc.children]; let fs = 42; ss.forEach(e => { e.style.fontSize = ""; e.style.lineHeight = ""; });
+      while (fs > 30 && ss.length && Math.max(...ss.map(e => e.scrollWidth)) > 768) { fs -= 1; ss.forEach(e => { e.style.fontSize = fs + "px"; e.style.lineHeight = Math.round(fs * 1.47) + "px"; }); }
+    }
+    const top = s.key === "end" ? 640 : 262;
+    css(head, { top }); css(smc, { top: top + hc.offsetHeight + 18 });
+    return { lines: [...hc.children], smalls: [...sc.children], bottom: top + hc.offsetHeight + 18 + (s.small ? smc.offsetHeight : 0) };
+  }
+  function chip(j, text, x, y, a) {      // x: the chip's right edge
+    const c = chips[j]; c.textContent = text; c.className = "chip";
+    css(c, { display: a > 0 ? "block" : "none", opacity: a }); css(c, { left: x - c.offsetWidth, top: y });
+  }
+  function pin(k, P, a, minY) {
+    const p = pins[k];
+    if (!P || !(a > 0)) return;
+    const [x, y, front] = P, vis = front && x > 40 && x < 1040 && y > minY && y < 1500;
+    const e = clamp((y - minY) / 40) * clamp((1500 - y) / 40) * clamp((x - 40) / 40) * clamp((1040 - x) / 40);
+    css(p.dot, { left: x - 8, top: y - 8, display: vis ? "block" : "none", opacity: a * e });
+    const w = p.chip.offsetWidth || 120, cx = x + 14 + w > 1040 ? x - 14 - w : x + 14;
+    css(p.chip, { left: cx, top: y - 52, display: vis ? "block" : "none", opacity: a * e });
+  }
+  function touch(list) {                  // no two labels may touch (checked on every frame)
+    const r = list.filter(e => e.style.display !== "none" && e.textContent).map(e => e.getBoundingClientRect());
+    r.forEach((a, i) => r.forEach((b, k) => { if (k > i && a.left < b.right + 8 && b.left < a.right + 8 && a.top < b.bottom + 4 && b.top < a.bottom + 4) window.OVERLAP = (window.OVERLAP || 0) + 1; }));
+  }
+
+  window.setFrame = async function (srcUrl, prevUrl, mix) {
+    if (bg.dataset.src !== srcUrl) { bg.src = srcUrl; bg.dataset.src = srcUrl; await bg.decode(); }
+    if (prevUrl && mix < 1) { if (bgp.dataset.src !== prevUrl) { bgp.src = prevUrl; bgp.dataset.src = prevUrl; await bgp.decode(); } bgp.style.opacity = (1 - mix).toFixed(3); }
+    else bgp.style.opacity = "0";
+  };
+
+  window.renderAt = function (t, P) {
+    t = clamp(t, 0, END - 1e-6); P = P || {};
+    let i = 0; while (i + 1 < SC.length && t >= SC[i + 1].start) i += 1;
+    const S = SC[i], dt = t - S.start;
+    hideAll();
+    segs.forEach((e, k) => { e.style.width = k < i ? "100%" : k === i ? (100 * clamp(dt / S.length)).toFixed(1) + "%" : "0"; });
+    const W = setWords(S, i);
+    W.lines.forEach((ln, k) => { const p = i === 0 ? 1 : easeOut(seg(dt, 0.08 * k, 0.32 + 0.08 * k)); css(ln, { opacity: (0.12 + 0.88 * p).toFixed(3), transform: `translateY(${(22 * (1 - p)).toFixed(1)}px)` }); });
+    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at, at + 0.4));
+      css(ln, { opacity: p.toFixed(3), transform: `translateY(${(14 * (1 - p)).toFixed(1)}px)` }); });
+    smc.style.opacity = W.smalls.length && Math.max(...W.smalls.map(e => +e.style.opacity)) > 0 ? "1" : "0";
+    let below = W.bottom + 24;
+    (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)) * (c.until ? 1 - easeOut(seg(dt, c.until, c.until + 0.3)) : 1);
+      chip(j, c.text, 984, below + 66 * (c.slot || 0), a); });
+    if ((S.chips || []).length) below += 66 * (1 + Math.max(...S.chips.map(c => c.slot || 0)));
+    if (S.bars) {
+      const o = BAR[S.key], b = S.bars, x0 = 96, w = 828, y0 = below + 6, rowh = 96, h = 92 + rowh * b.items.length, p = easeOut(seg(dt, b.at, b.at + 0.5));
+      css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
+      css(o.title, { display: "block", right: 1080 - x0 - w + 34, top: y0 + 20, opacity: p });
+      const vmax = Math.max(...b.items.map(it => it.v)), namew = 300, barmax = w - 68 - namew - 150;
+      b.items.forEach((it, j) => { const r = o.rows[j], y = y0 + 84 + j * rowh, grow = easeOut(seg(dt, b.at + 0.4 + 0.3 * j, b.at + 1.3 + 0.3 * j));
+        const right = x0 + w - 34 - namew - 20, len = barmax * it.v / vmax * grow;
+        css(r.name, { display: "block", right: 1080 - (x0 + w - 34), top: y + 8, opacity: p, width: namew, textAlign: "right" });
+        css(r.bar, { display: "block", left: right - len, width: len, top: y + 6, height: 46, background: it.colour, borderRadius: "10px" });
+        css(r.val, { display: "block", fontSize: "34px", lineHeight: "50px" });          // shown first, so its width is measured
+        css(r.val, { left: right - len - 16 - r.val.offsetWidth, top: y + 2, color: it.colour,
+          opacity: easeOut(seg(dt, b.at + 1.0 + 0.3 * j, b.at + 1.4 + 0.3 * j)) }); });
+      touch(o.rows.flatMap(r => [r.name, r.val]));
+      below = y0 + h + 24;
+    }
+    if (S.gauges) {
+      const o = GAU[S.key], x0 = 96, w = 828, y0 = Math.max(600, below + 6), h = 1500 - y0, p = easeOut(seg(dt, 0.2, 0.8));
+      const gy = y0 + h - 150, pxm = 600 / S.person_m, colh = Math.min(640, gy - y0 - 40);
+      css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
+      css(o.ground, { display: "block", left: x0 + 40, width: w - 80, top: gy, opacity: p });
+      o.person.style.display = "block"; css(o.person, { left: x0 + w - 50 - 190, top: gy - 600, width: 190, height: 600, opacity: p });
+      css(o.pname, { display: "block" }); css(o.pname, { left: x0 + w - 50 - 95 - o.pname.offsetWidth / 2, top: gy + 16, opacity: p });
+      S.gauges.forEach((g, j) => { const cw = 120, x = x0 + w - 50 - 190 - 90 - cw - j * 230, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
+        css(o.glass[j], { display: "block", left: x, width: cw, top: gy - colh, height: colh, opacity: p });
+        css(o.glass[j].firstChild, { height: hh * fill });
+        css(o.name[j], { display: "block" }); css(o.name[j], { left: x + cw / 2 - o.name[j].offsetWidth / 2, top: gy + 12, opacity: p });
+        css(o.val[j], { display: "block", fontSize: "31px", lineHeight: "42px" });
+        css(o.val[j], { left: x + cw / 2 - o.val[j].offsetWidth / 2, top: gy + 64,
+          opacity: easeOut(seg(dt, 2.0 + 0.5 * j, 2.4 + 0.5 * j)) }); });
+      touch([...o.name, o.pname]); touch(o.val);
+    }
+    (S.pins || []).forEach(k => pin(k, P[k], easeOut(seg(dt, 0.6, 1.0)), below + 60));
+    src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
+    return i;
+  };
+  window.READY = true;
+}
+main().catch(e => { window.FAILED = String(e && e.stack || e); });

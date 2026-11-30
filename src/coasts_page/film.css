@@ -1,0 +1,59 @@
+/* «دو ساحل» (coasts_fa): the paper over Blender's frames (copied from the Caspian rain reel, src/shomal_page). The Alborz reel's tokens: paper, ink, the red key, white
+   rounded headline cards, dark chips, a thin progress bar. One 1080 x 1920 stage; film.js draws the moment t. */
+@font-face { font-family: "Vazirmatn"; font-weight: 500; src: url("/fonts/vazirmatn/Vazirmatn-Medium.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; src: url("/fonts/vazirmatn/Vazirmatn-Bold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 800; src: url("/fonts/vazirmatn/Vazirmatn-ExtraBold.ttf"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 900; src: url("/fonts/vazirmatn/Vazirmatn-Black.ttf"); }
+@font-face { font-family: "Lalezar"; font-weight: 400; src: url("/fonts/lalezar/Lalezar-Regular.ttf"); }
+
+:root { --paper: #F3ECE1; --ink: #2E2118; --mark: #A03129; --card: #FBF7F0; --muted: #7a6e62; --left: 96px; --width: 828px;
+        --gold: #C98A12; --sea: #2F6E99; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--ink); font-family: "Vazirmatn", sans-serif;
+  font-weight: 500; direction: rtl; background: var(--paper); }
+#bg, #bgprev { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+#bgprev { opacity: 0; }
+.abs { position: absolute; }
+
+#progress { position: absolute; left: var(--left); top: 164px; width: var(--width); height: 10px; display: flex; gap: 10px; z-index: 5; }
+#progress .seg { flex: 1; height: 10px; border-radius: 5px; background: rgba(46, 33, 24, 0.20); overflow: hidden; position: relative; }
+#progress .seg i { position: absolute; right: 0; top: 0; bottom: 0; width: 0; background: var(--mark); border-radius: 5px; }
+.tagbar { position: absolute; right: 96px; top: 190px; background: rgba(46, 33, 24, 0.88); color: var(--paper); border-radius: 12px;
+  padding: 0 18px 4px; font-weight: 700; font-size: 32px; line-height: 46px; white-space: nowrap; z-index: 5; }
+
+.head { position: absolute; left: var(--left); width: var(--width); top: 262px; display: flex; justify-content: flex-start; z-index: 4; }
+.hc { display: inline-block; text-align: right; background: rgba(251, 247, 240, 0.96); border-radius: 28px; padding: 12px 30px 22px;
+  box-shadow: 0 16px 36px rgba(20, 12, 6, 0.28); }
+.head .line { display: block; font-weight: 800; font-size: 64px; line-height: 90px; white-space: nowrap; }
+.head .key { background: var(--mark); color: var(--paper); border-radius: 16px; padding: 0 16px 4px; margin: 0 2px; }
+
+.smallcard { position: absolute; left: var(--left); width: var(--width); z-index: 4; display: flex; justify-content: flex-start; }
+.smallcard .sc { display: inline-block; text-align: right; background: rgba(251, 247, 240, 0.94); border-radius: 22px; padding: 10px 26px 14px;
+  box-shadow: 0 12px 28px rgba(20, 12, 6, 0.24); }
+.smallcard .s { display: block; font-weight: 700; font-size: 42px; line-height: 62px; white-space: nowrap; color: #3a2c22; }
+.smallcard .s.ask { color: var(--mark); font-weight: 800; }
+.dec, .num { font-family: "Lalezar", "Vazirmatn", sans-serif; font-weight: 400; }
+
+.chip { position: absolute; border-radius: 14px; padding: 0 18px 4px; font-weight: 800; white-space: nowrap; z-index: 4;
+  background: rgba(46, 33, 24, 0.86); color: var(--paper); font-size: 34px; line-height: 52px; }
+.chip.light { background: rgba(251, 247, 240, 0.94); color: var(--ink); box-shadow: 0 6px 18px rgba(20, 12, 6, 0.22); }
+.pin { position: absolute; background: rgba(46, 33, 24, 0.86); color: var(--paper); border-radius: 10px; padding: 0 12px 3px;
+  font-weight: 800; font-size: 30px; line-height: 42px; white-space: nowrap; z-index: 3; }
+.dot { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #2E2118; box-shadow: 0 0 0 3px #FBF7F0; z-index: 3; }
+.sources { position: absolute; right: 96px; top: 1540px; font-weight: 500; font-size: 23px; line-height: 32px; white-space: nowrap;
+  color: #4a3a2e; direction: ltr; z-index: 3; background: rgba(251, 247, 240, 0.88); border-radius: 10px; padding: 0 12px 2px; }
+
+/* cards on paper */
+.card { position: absolute; background: rgba(251, 247, 240, 0.96); border-radius: 28px; box-shadow: 0 16px 36px rgba(20, 12, 6, 0.28); z-index: 3; }
+.cardt { position: absolute; font-weight: 800; font-size: 34px; line-height: 46px; color: var(--ink); white-space: nowrap; z-index: 4; }
+.bar { position: absolute; border-radius: 10px 10px 4px 4px; z-index: 4; }
+.barl { position: absolute; font-weight: 700; font-size: 30px; line-height: 40px; color: #4a3a2e; white-space: nowrap; z-index: 4; }
+.colname { position: absolute; font-weight: 800; font-size: 38px; line-height: 50px; color: var(--ink); white-space: nowrap; z-index: 4; }
+.colval { position: absolute; font-weight: 800; font-size: 40px; line-height: 52px; color: var(--sea); white-space: nowrap; z-index: 4; }
+.glass { position: absolute; border: 4px solid rgba(46, 33, 24, 0.55); border-top: none; border-radius: 0 0 18px 18px; z-index: 4;
+  background: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.glass i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #5FA3D3, #2F6E99); }
+.ground { position: absolute; height: 6px; background: #2E2118; border-radius: 3px; z-index: 4; }
+svg { position: absolute; overflow: visible; }
+.fade { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; background: #F3ECE1; z-index: 2; pointer-events: none; }

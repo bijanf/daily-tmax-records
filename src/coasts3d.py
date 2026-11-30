@@ -222,8 +222,23 @@ def winter_rain():
 def main() -> None:
     BUILD.mkdir(parents=True, exist_ok=True)
     rain = winter_rain()
-    F = dict(fps=30, terrains={k: pack(k, v, rain) for k, v in TERRAINS.items()})
+    F = dict(fps=25, terrains={k: pack(k, v, rain) for k, v in TERRAINS.items()})
     F["terrains"]["outer"] = outer()
+    # the north shot stands on the Caspian rain reel's region pack (SRTM15+ and EOX at ~120 m, its cloud and rain belts)
+    sh = json.loads((ROOT / "outputs" / "onebit" / "shomal" / "film.json").read_text(encoding="utf-8"))
+    link = BUILD / "region"
+    if not link.exists():
+        link.symlink_to(ROOT / "outputs" / "onebit" / "shomal" / "region", target_is_directory=True)
+    F["terrains"]["region"] = sh["terrains"]["region"]
+    # its cloud belt (fx G) with the faint feathered edge cut: seen from 200 km EEVEE draws that thin fringe as a hatched band
+    # (30 Nov stills); G under 0.35 -> 0, the rest stretched back to 0..1. Water, rain belt and forest are kept.
+    from PIL import Image
+    fxr = np.asarray(Image.open(link / "fx.png")).astype(np.float64)
+    g = np.clip((fxr[..., 1] / 255.0 - 0.35) / 0.65, 0, 1)
+    fxr[..., 1] = g * 255
+    (BUILD / "regionfx").mkdir(exist_ok=True)
+    Image.fromarray(fxr.round().astype(np.uint8), "RGBA").save(BUILD / "regionfx" / "fx.png", optimize=True)
+    F["terrains"]["region"]["fx"] = dict(F["terrains"]["region"]["fx"], file="regionfx/fx.png")
     F["places"] = {k: dict(lat=v[0], lon=v[1], fa=v[2]) for k, v in PLACES.items()}
     F["rain_mm"] = RAIN_MM
     F["jet"] = jet_path(1)
@@ -237,8 +252,8 @@ def main() -> None:
     print("jet Jan 250 hPa, lat at 48/52/56/60 E:", [float(j[np.argmin(abs(j[:, 0] - x)), 1]) for x in (48, 52, 56, 60)],
           "speed max", round(float(j[:, 2].max()), 1))
     print("moisture lines", len(F["moisture"]), "median points", int(np.median([len(L) for L in F["moisture"]])))
-    F["scenes"] = [dict(key=k, start=s, length=L) for k, s, L in
-                   (("hook", 0.0, 10.0), ("north", 10.0, 12.0), ("south", 22.0, 12.0), ("winter", 34.0, 14.0), ("end", 48.0, 9.0))]
+    import coasts_texts
+    F = coasts_texts.apply(F)
     (BUILD / "film.json").write_text(json.dumps(F, ensure_ascii=False))
     print("film.json", (BUILD / "film.json").stat().st_size // 1000, "kB")
 

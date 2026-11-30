@@ -2,7 +2,7 @@
 light, haze, ribbon and volume code (src/shomal_blender.py, pointed at outputs/onebit/coasts) and adds:
 
     columns     one year's rain at a station as a column of water, 1 m of rain = COL_KM km tall (WMO 1991-2020 normals)
-    jet         the January 250 hPa core (ERA5 1991-2020) as a glowing band at 11 km, dashes running east
+    jet         the January 250 hPa core (ERA5 1991-2020) as gold streaks at 10.5 km, dashes running east
     moisture    Dec-Feb water-vapour flux stream lines from the Persian Gulf (ERA5), 1.5 km over the ground or the sea
     sinking     downward dashes at the half-degree points over the seas where Sep-Oct omega at 700 hPa > 0.04 Pa/s
                 (the Gulf; none over the Caspian, where it is ~0.01): measured placement, drawn shape
@@ -39,11 +39,23 @@ COL_KM = 70.0                                     # 1 m of rain -> 70 km of colu
 SHOTS = dict(
     # looking north from over the Gulf: Bushehr near, Anzali far (the approved pair; the page draws the two columns)
     hook=dict(terrain="iran", ve=8.0, sun=(38.0, 215.0), haze=(2300.0, 0.42),
-              cam=[[0, 50.9, 32.6, 1900, 186, 33, 40], [10, 50.9, 32.8, 1780, 190, 32, 40]]),
+              cam=[[0, 50.3, 34.15, 2650, 186, 44, 40], [8.5, 50.3, 34.25, 2520, 189, 43, 40]]),
+    gauges=dict(terrain="iran", ve=8.0, sun=(38.0, 215.0), haze=(2300.0, 0.42),
+                cam=[[0, 50.3, 34.25, 2520, 189, 43, 40], [7.5, 50.3, 34.35, 2440, 192, 42, 40]]),
+    # autumn on the Gilan coast: the wind of Anzali's heavy-rain days (ISD, from 345 deg) across the sea, cloud and rain where
+    # the Caspian reel's belts are (ILLUSTRATION placed by the stations); a higher, wider view than that reel's autumn shot
+    north=dict(terrain="region", ve=3.0, sun=(30.0, 200.0), haze=(1100.0, 0.42), cloud=(900.0, 3600.0, 2.5),
+               cloud_box=(48.9, 36.75, 50.6, 38.2), autumn=True,
+               cam=[[0, 49.62, 37.33, 105, 52, 21, 42], [12.5, 49.60, 37.32, 88, 46, 19, 42]]),     # from the NE, close: wind across; far views hatch the cloud (30 Nov)
     south=dict(terrain="gulf", ve=6.0, sun=(44.0, 230.0), haze=(1800.0, 0.40), sinking=True,
-               cam=[[0, 52.2, 28.9, 520, 212, 20, 42], [12, 52.1, 28.95, 480, 208, 19, 42]]),
+               cam=[[0, 52.2, 28.9, 520, 212, 20, 42], [12, 52.1, 28.95, 470, 208, 19, 42]]),
     winter=dict(terrain="iran", ve=8.0, sun=(30.0, 200.0), haze=(2300.0, 0.42), jet=True, moisture=True, cloud=(3200.0, 6000.0, 0.5),
-                cam=[[0, 51.6, 31.0, 1500, 208, 31, 40], [14, 51.6, 31.2, 1400, 204, 30, 40]]),
+                cam=[[0, 51.6, 31.0, 1500, 208, 31, 40], [13.5, 51.6, 31.2, 1380, 204, 30, 40]]),
+    # the Zagros from over the Gulf: cloud where ERA5's Dec-Feb rain is over 50 mm a month (the page's columns cover the middle)
+    zagros=dict(terrain="gulf", ve=6.0, sun=(32.0, 205.0), haze=(1800.0, 0.40), cloud=(3000.0, 6000.0, 0.5),
+                cam=[[0, 51.4, 29.8, 430, 220, 24, 42], [8.5, 51.45, 29.9, 395, 216, 23, 42]]),
+    end=dict(terrain="iran", ve=8.0, sun=(24.0, 230.0), haze=(2300.0, 0.42),
+             cam=[[0, 51.5, 32.5, 2000, 195, 35, 40], [10, 51.5, 32.5, 2150, 200, 37, 40]]),
 )
 
 
@@ -89,14 +101,25 @@ def set_column(ob, grow: float):
 
 def build(key: str, samples: int):
     S = SHOTS[key]
-    sc = SB.setup_scene(samples, vol_end=2700.0)
-    sc.eevee.volumetric_start = 700.0
+    # the volume range follows the shot's distance (EEVEE slices it): the wide Iran shots far, the close ones near
+    sc = SB.setup_scene(samples, vol_end=dict(iran=2700.0, gulf=1200.0, region=400.0)[S["terrain"]])
+    sc.eevee.volumetric_start = dict(iran=700.0, gulf=60.0, region=0.5)[S["terrain"]]
+    sc.eevee.volumetric_sample_distribution = 0.0       # even slices: uneven ones bled the north cloud into a hatched band (30 Nov)
     sc.eevee.volumetric_samples = 256
+    if "--noray" in sys.argv:
+        sc.eevee.use_raytracing = False
     sun = SB.world(sc, *S["sun"])
     T0 = F["terrains"][S["terrain"]]
     frame = ((T0["box"][0] + T0["box"][2]) / 2, (T0["box"][1] + T0["box"][3]) / 2)
     ter = SB.Terrain(S["terrain"], S["ve"], frame=frame)
     ter.mesh(SB.ground_material(ter))
+    if S["terrain"] == "region":            # the sea's ripples alias into a hatched band in the sun's glint at 200 km (30 Nov)
+        for n in ter.obj.data.materials[0].node_tree.nodes:    # and the glossy sea mirrors the cloud bank as a hatched band
+            if n.type == "BUMP":
+                n.inputs["Strength"].default_value = 0.0
+            if n.type == "BSDF_PRINCIPLED" and abs(n.inputs["IOR"].default_value - 1.33) < 1e-3:
+                n.inputs["Roughness"].default_value = 0.55
+                n.inputs["Specular IOR Level"].default_value = 0.25
     hole = F["terrains"][S["terrain"]]["box"]
     out = SB.Terrain("outer", S["ve"], frame=frame, hole=hole, drop_km=0.06)
     out.mesh(SB.ground_material(out))
@@ -111,7 +134,7 @@ def build(key: str, samples: int):
     if S.get("jet"):
         J = np.array(F["jet"])
         X, Y = ter.xy(J[:, 0], J[:, 1])
-        Z = 11.0 * ter.ve - (X * X + Y * Y) / (2 * SB.R_EARTH)
+        Z = 10.5 * ter.ve - (X * X + Y * Y) / (2 * SB.R_EARTH)   # 250 hPa, ~10.5 km
         line = np.c_[X, Y, Z]
         rng = np.random.default_rng(250)
         bands = [line + np.array([0, dy, dz]) for dy, dz in zip(rng.uniform(-110, 110, 28), rng.uniform(-14, 14, 28))]
@@ -139,7 +162,26 @@ def build(key: str, samples: int):
         SB.ribbons("sinking", lines, 3.2, SB.emissive("sinking", (1.0, 0.80, 0.52), 1.5, "sink_alpha", comet=(7.0, 12.0, 26.0)),
                    vertical=False)
     if S.get("cloud"):
-        SB.belt_volume(ter, "cloud", *S["cloud"])
+        if "--nocloud" not in sys.argv:
+            SB.belt_volume(ter, "cloud", *S["cloud"], box=S.get("cloud_box")).visible_shadow = False   # its shadow is grainy (30 Nov)
+    if S.get("autumn"):
+        if "--norainvol" not in sys.argv:
+            SB.belt_volume(ter, "rain", -20.0, 1100.0, 10.0, box=S["cloud_box"]).visible_shadow = False
+        frm = math.radians(345.0)
+        d = np.array([-math.sin(frm), -math.cos(frm)])
+        lines = []
+        rng = np.random.default_rng(7)
+        for k in range(44):
+            end = np.array([rng.uniform(49.1, 50.6), 0.0])
+            end[1] = 37.50 - 0.15 * (end[0] - 49.1) + rng.uniform(-0.02, 0.06)
+            L = rng.uniform(0.6, 1.2)
+            s_ = np.linspace(-L, 0, 40)
+            lon = end[0] + s_ * d[0] / math.cos(math.radians(37.5)); lat = end[1] + s_ * d[1]
+            X, Y = ter.xy(lon, lat)
+            lines.append(np.c_[X, Y, (0.5 * ter.ve) - (X * X + Y * Y) / (2 * SB.R_EARTH)])
+        SB.ribbons("autumnwind", lines, 0.45, SB.emissive("autumnwind", (0.82, 0.92, 1.0), 1.15, "flow_alpha", comet=(8.0, 10.0)))
+        # the Caspian reel's rain streaks alias into a hatched band at this distance (30 Nov stills): rain is the volume only
+        fx["curtains"] = type("NoCurtains", (), {"update": lambda self, t: None})()
     cam = SB.camera(sc)
     cam.data.clip_end = 20000.0
     return sc, cam, ter, fx
@@ -154,8 +196,14 @@ def state(key: str, t: float, fx: dict):
     SB.set_value("sink_alpha", 0.95 * SB.ease(SB.seg(t, 0.5, 1.5)))
     if key == "winter":                     # first the jet over the Gulf, then the Gulf's moisture, then the Zagros cloud
         SB.set_value("jet_alpha", 0.95 * SB.ease(SB.seg(t, 0.5, 2.0)) * (1 - 0.8 * SB.ease(SB.seg(t, 6.0, 7.0))))
-        SB.set_value("flow_alpha", 0.9 * SB.ease(SB.seg(t, 5.0, 6.5)))
-        SB.set_value("cloud_alpha", 0.16 * SB.ease(SB.seg(t, 7.5, 9.5)))
+        SB.set_value("flow_alpha", 0.9 * SB.ease(SB.seg(t, 5.8, 7.0)))
+        SB.set_value("cloud_alpha", 0.16 * SB.ease(SB.seg(t, 8.0, 10.0)))
+    elif key == "zagros":
+        SB.set_value("cloud_alpha", 0.16)
+    elif key == "north":                    # the cold wind first, then the rain at the coast as the card says it
+        SB.set_value("flow_alpha", 0.85 * SB.ease(SB.seg(t, 0.3, 1.2)))
+        SB.set_value("cloud_alpha", 1.0); SB.set_value("rain_alpha", 0.45 * SB.ease(SB.seg(t, 4.0, 5.5)))
+        fx["curtains"].update(F["scenes"][[s["key"] for s in F["scenes"]].index(key)]["start"] + t)
     SB.look(fx["cam"], fx["ter"], SB.keyed(S["cam"], t))
 
 
@@ -173,14 +221,29 @@ def main():
     ap.add_argument("--shot", choices=list(SHOTS), required=True)
     ap.add_argument("--still", type=float, nargs="*")
     ap.add_argument("--samples", type=int, default=32)
-    a = ap.parse_args(argv)
+    a = ap.parse_known_args(argv)[0]
     t0 = time.time()
     sc, cam, ter, fx = build(a.shot, a.samples)
     fx["cam"] = cam
     print(f"BUILD {a.shot} {time.time() - t0:.1f} s", flush=True)
+    if not a.still:                         # every frame of the scene not yet on disk (frames/<shot>/)
+        n = round(next(s["length"] for s in F["scenes"] if s["key"] == a.shot) * FPS)
+        out = BUILD / "frames" / a.shot
+        out.mkdir(parents=True, exist_ok=True)
+        for k in range(n):
+            jpg = out / f"{k:05d}.jpg"
+            if jpg.exists() and (out / f"{k:05d}.json").exists():
+                continue
+            t1 = time.time()
+            state(a.shot, k / FPS, fx)
+            sc.render.filepath = str(jpg)
+            bpy.ops.render.render(write_still=True)
+            (out / f"{k:05d}.json").write_text(json.dumps(pins(fx)))
+            print(f"FRAME {a.shot} {k}/{n} {time.time() - t1:.1f} s", flush=True)
+        return
     out = BUILD / "stills"
     out.mkdir(parents=True, exist_ok=True)
-    for t in a.still or [6.0]:
+    for t in a.still:
         t1 = time.time()
         state(a.shot, t, fx)
         sc.render.filepath = str(out / f"{a.shot}_{t:05.2f}.jpg")
