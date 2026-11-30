@@ -107,12 +107,15 @@ async function main() {
     W.lines.forEach((ln, k) => { const p = i === 0 ? 1 : easeOut(seg(dt, 0.08 * k, 0.32 + 0.08 * k)); css(ln, { opacity: (0.12 + 0.88 * p).toFixed(3), transform: `translateY(${(22 * (1 - p)).toFixed(1)}px)` }); });
     // each small line opens its own room just before it fades in (the card grows smoothly; no empty reserved lines, 30 Nov)
     let open = 0;
-    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at, at + 0.4)),
-      o = easeOut(seg(dt, at - 0.35, at)), lh = parseFloat(getComputedStyle(ln).lineHeight);
-      open = Math.max(open, o);
+    let full = W.smalls.length ? 24 : 0;                                // the card's height once every line is in
+    W.smalls.forEach((ln, k) => { const at = S.small_at[Math.min(k, S.small_at.length - 1)], p = easeOut(seg(dt, at - 0.05, at + 0.35)),
+      o = easeOut(seg(dt, at - 0.25, at + 0.05)), lh = parseFloat(getComputedStyle(ln).lineHeight);
+      open = Math.max(open, o); full += lh;
       css(ln, { opacity: p.toFixed(3), transform: `translateY(${(14 * (1 - p)).toFixed(1)}px)`, maxHeight: (o * lh).toFixed(1) + "px", overflow: "hidden" }); });
     smc.style.opacity = open > 0 ? Math.min(1, 3 * open).toFixed(3) : "0";
-    let below = (open > 0 ? parseFloat(smc.style.top) + smc.offsetHeight : parseFloat(head.style.top) + hc.offsetHeight) + 24;
+    // what sits below (chips, cards, pins) stays put while the lines come in: its place is reserved for the whole card
+    // (audit 2: nothing may move under the text the viewer is reading)
+    let below = (W.smalls.length ? parseFloat(smc.style.top) + full : parseFloat(head.style.top) + hc.offsetHeight) + 24;
     (S.chips || []).forEach((c, j) => { const a = easeOut(seg(dt, c.at, c.at + 0.4)) * (c.until ? 1 - easeOut(seg(dt, c.until, c.until + 0.3)) : 1);
       chip(j, c.text, 984, below + 66 * (c.slot || 0), a); });
     if ((S.chips || []).length) below += 66 * (1 + Math.max(...S.chips.map(c => c.slot || 0)));
@@ -126,7 +129,7 @@ async function main() {
         css(r.name, { display: "block", right: 1080 - (x0 + w - 34), top: y + 8, opacity: p, width: namew, textAlign: "right" });
         css(r.bar, { display: "block", left: right - len, width: len, top: y + 6, height: 46, background: it.colour, borderRadius: "10px" });
         css(r.val, { display: "block", fontSize: "34px", lineHeight: "50px" });          // shown first, so its width is measured
-        css(r.val, { left: right - len - 16 - r.val.offsetWidth, top: y + 2, color: it.colour,
+        css(r.val, { left: right - len - 16 - r.val.offsetWidth, top: y + 2, color: it.ink || it.colour,          // dark enough to read (audit 2)
           opacity: easeOut(seg(dt, b.at + 1.0 + 0.3 * j, b.at + 1.4 + 0.3 * j)) }); });
       touch(o.rows.flatMap(r => [r.name, r.val]));
       below = y0 + h + 24;

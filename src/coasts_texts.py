@@ -47,20 +47,20 @@ def scenes() -> list[dict]:
              sources="WMO normals 1991-2020 (IRIMO, via NOAA NCEI)"),
         dict(key="north", length=12.5, title="شمال: {هوای سرد} // روی دریای گرم",
              small="مهر: دریا حدودِ ۱۰ درجه گرم‌تر از هوای بالاتر // هوا ناپایدار می‌شود و کنارِ ساحل می‌بارد",
-             small_at=[1.4, 4.2], pins=["anzali"],
+             small_at=[1.4, 4.2], pins=[],          # Anzali leaves the frame; Rasht would sit under the card (audit 2)
              bars=dict(title="کاسپین در مهر", unit="درجه", at=2.2, items=[
                  dict(name="سطحِ دریا", v=sst, label=f"{fa(round(sst))} درجه", colour="#2F6E99"),
-                 dict(name="هوا، ۱٫۵ کیلومتر بالاتر", v=t850, label=f"{fa(round(t850))} درجه", colour="#B9AE9F")]),
+                 dict(name="هوا، ۱٫۵ کیلومتر بالاتر", v=t850, label=f"{fa(round(t850))} درجه", colour="#B9AE9F", ink="#6E6458")]),
              sources="ERA5 1991-2020 · Nouri et al. 2013 · drawn: wind, cloud, rain"),
         dict(key="south", length=12.0, title="جنوب: هوا // {پایین می‌آید}",
              small="هوای خشکِ بالا روی خلیج پایین می‌آید // دریا گرم است، ولی ابر بالا نمی‌رود", small_at=[1.4, 6.2],
              chips=[dict(text="خط‌های طلایی: هوای پایین‌رو", at=0.8, slot=0)],
              bars=dict(title="رطوبتِ هوا، ۳ کیلومتر بالاتر، مهر", unit="درصد", at=3.4, items=[
                  dict(name="کاسپین", v=rh_c, label=f"{fa(round(rh_c))} درصد", colour="#2F6E99"),
-                 dict(name="خلیجِ فارس", v=rh_g, label=f"{fa(round(rh_g))} درصد", colour="#C98A12")]),
-             sources="ERA5 1991-2020 · Al Senafi 2022 · drawn: arrows"),
+                 dict(name="خلیجِ فارس", v=rh_g, label=f"{fa(round(rh_g))} درصد", colour="#C98A12", ink="#8C5F0B")]),
+             sources="ERA5 1991-2020 · Al Senafi 2022 · drawn: lines"),
         dict(key="winter", length=13.5, title="زمستان: {رودباد} // روی خلیجِ فارس",
-             small="رودباد به بارانِ زمستانِ جنوب کمک می‌کند // روزهای پربارش، جریانِ بخار حدودِ دو برابر است // و رو به کوه می‌رود",
+             small="رودباد به بارانِ زمستانِ جنوب کمک می‌کند // روزهای پربارش، جریانِ بخار حدودِ دو برابر می‌شود // و رو به کوه می‌رود",
              small_at=[2.0, 6.4, 7.8],
              chips=[dict(text="طلایی: رودباد، حدودِ ۱۰ تا ۱۲ کیلومتر بالا", at=0.8, slot=0, until=6.0),
                     dict(text="آبی: جریانِ بخار، روزهای پربارش", at=6.2, slot=0)],
@@ -68,7 +68,7 @@ def scenes() -> list[dict]:
         dict(key="zagros", length=8.5, title="و بیشترش روی {زاگرس} می‌بارد، // نه روی ساحل", small="یاسوج، بیش از سه برابرِ بوشهر",
              small_at=[1.4], gauges=[gauge("bushehr"), gauge("yasuj")], person_m=1.75,
              sources="WMO normals 1991-2020 · Raziei et al. 2008 · drawn: cloud"),
-        dict(key="end", length=10.0, title="دریا به‌تنهایی {باران نمی‌سازد} // هوای بالای آن و کوهِ پشتِ ساحل // تصمیم می‌گیرند",
+        dict(key="end", length=10.0, title="دریا به‌تنهایی {باران نمی‌سازد}؛ // هوای بالای آن و کوهِ پشتِ ساحل // تصمیم می‌گیرند",
              small="سؤالِ بعدی‌تان درباره‌ی اقلیمِ ایران چیست؟ // در کامنت بنویسید", small_at=[3.2, 4.6], sources=""),
     ]
 

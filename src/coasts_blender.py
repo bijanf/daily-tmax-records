@@ -45,7 +45,7 @@ SHOTS = dict(
     # autumn on the Gilan coast: the wind of Anzali's heavy-rain days (ISD, from 345 deg) across the sea, cloud and rain where
     # the Caspian reel's belts are (ILLUSTRATION placed by the stations); a higher, wider view than that reel's autumn shot
     north=dict(terrain="region", ve=3.0, sun=(30.0, 200.0), haze=(1100.0, 0.42), cloud=(900.0, 3600.0, 2.5),
-               cloud_box=(48.9, 36.75, 50.6, 38.2), autumn=True,
+               cloud_box=(49.2, 37.0, 50.6, 38.2), autumn=True,          # south 37.0, west 49.2 (were 36.75, 48.9): the far parts hatched (audit 2)
                cam=[[0, 49.62, 37.33, 105, 52, 21, 42], [12.5, 49.60, 37.32, 88, 46, 19, 42]]),     # from the NE, close: wind across; far views hatch the cloud (30 Nov)
     south=dict(terrain="gulf", ve=6.0, sun=(44.0, 230.0), haze=(1800.0, 0.40), sinking=True,
                cam=[[0, 52.2, 28.9, 520, 212, 20, 42], [12, 52.1, 28.95, 470, 208, 19, 42]]),
