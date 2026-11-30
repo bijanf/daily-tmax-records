@@ -43,7 +43,7 @@ async function main() {
     o.glass = s.gauges.map(() => { const g = el("div", "glass", stage); el("i", null, g); return g; });
     o.name = s.gauges.map(g => el("div", "colname", stage, g.name));
     o.val = s.gauges.map(g => decimals(el("div", "colval", stage), g.label));
-    o.person = svg("svg", { width: 220, height: 640, viewBox: "0 0 220 640" }, stage);
+    o.person = svg("svg", { width: 209, height: 600, viewBox: "0 8 220 632" }, stage);     // head top 8 to feet 640: 600 px = 1.75 m (audit 30 Nov)
     o.person.style.zIndex = 4;
     svg("circle", { cx: 110, cy: 52, r: 44, fill: "#4a3a2e" }, o.person);
     svg("path", { d: "M62 118 Q110 100 158 118 L176 330 Q178 350 160 352 L150 352 L142 620 Q141 640 122 640 L116 640 L110 420 L104 640 L98 640 Q79 640 78 620 L70 352 L60 352 Q42 350 44 330 Z", fill: "#4a3a2e" }, o.person);
@@ -132,9 +132,9 @@ async function main() {
       const gy = y0 + h - 150, pxm = 600 / S.person_m, colh = Math.min(640, gy - y0 - 40);
       css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
       css(o.ground, { display: "block", left: x0 + 40, width: w - 80, top: gy, opacity: p });
-      o.person.style.display = "block"; css(o.person, { left: x0 + w - 50 - 190, top: gy - 600, width: 190, height: 600, opacity: p });
-      css(o.pname, { display: "block" }); css(o.pname, { left: x0 + w - 50 - 95 - o.pname.offsetWidth / 2, top: gy + 16, opacity: p });
-      S.gauges.forEach((g, j) => { const cw = 120, x = x0 + w - 50 - 190 - 90 - cw - j * 230, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
+      o.person.style.display = "block"; css(o.person, { left: x0 + w - 50 - 209, top: gy - 600, width: 209, height: 600, opacity: p });
+      css(o.pname, { display: "block" }); css(o.pname, { left: x0 + w - 50 - 104.5 - o.pname.offsetWidth / 2, top: gy + 16, opacity: p });
+      S.gauges.forEach((g, j) => { const cw = 120, x = x0 + w - 50 - 209 - 80 - cw - j * 230, fill = easeOut(seg(dt, 1.0 + 0.5 * j, 2.4 + 0.5 * j)), hh = g.m * pxm;
         css(o.glass[j], { display: "block", left: x, width: cw, top: gy - colh, height: colh, opacity: p });
         css(o.glass[j].firstChild, { height: hh * fill });
         css(o.name[j], { display: "block" }); css(o.name[j], { left: x + cw / 2 - o.name[j].offsetWidth / 2, top: gy + 12, opacity: p });

@@ -159,7 +159,7 @@ def build(key: str, samples: int):
             az = math.radians(S["cam"][0][4])
             k = np.linspace(0, 0.02, 40)
             lines.append(np.c_[X + k * math.sin(az), Y + k * math.cos(az), z])
-        SB.ribbons("sinking", lines, 3.2, SB.emissive("sinking", (1.0, 0.80, 0.52), 1.5, "sink_alpha", comet=(7.0, 12.0, 26.0)),
+        SB.ribbons("sinking", lines, 3.2, SB.emissive("sinking", (1.0, 0.60, 0.16), 1.6, "sink_alpha", comet=(7.0, 12.0, 26.0)),
                    vertical=False)
     if S.get("cloud"):
         if "--nocloud" not in sys.argv:
