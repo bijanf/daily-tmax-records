@@ -45,11 +45,13 @@ SUN = (140.0, 45.0)                        # azimuth from north (towards the sun
 SHOTS = {
     # steep enough that the far frame stops short of the cumulus 10-14 km east and north-east in the 2018 picture
     "sabalan": dict(site="sabalan", scenes=["hook", "sabalan_count"], fov=36.0, step=1,
-                    keys=[[0.0, -1.6, -1.4, 10.0, 205.0, 57.0], [19.0, -1.6, -1.2, 8.4, 222.0, 55.0]]),   # hook 9 + count 10 s
+                    # 30 Nov (the owner: the topography looked soft): twice as far, so a 30 m cell is ~5 px, not ~10;
+                    # steeper, so the far frame still stops short of the 2018 cumulus
+                    keys=[[0.0, -1.6, -1.4, 20.0, 205.0, 63.0], [19.0, -1.6, -1.2, 16.8, 222.0, 61.0]]),   # hook 9 + count 10 s
     # the densest white of the 1996 example: the cirques by the main summit (4.1 km east, 4.3 km south of the square's
     # centre), seen from the north-east
     "zardkuh": dict(site="zardkuh", scenes=["zardkuh", "zardkuh_count"], fov=36.0, step=1,
-                    keys=[[0.0, 4.1, -4.3, 12.0, 35.0, 52.0], [17.5, 4.1, -4.1, 10.0, 55.0, 50.0]]),
+                    keys=[[0.0, 4.1, -4.3, 24.0, 35.0, 52.0], [17.5, 4.1, -4.1, 20.0, 55.0, 50.0]]),   # twice as far (30 Nov)
 }
 
 
@@ -308,8 +310,10 @@ def main() -> None:
     ap.add_argument("--still", type=float, default=None, help="one frame at this FILM time")
     ap.add_argument("--samples", type=int, default=16)
     ap.add_argument("--step", type=int, default=None, help="mesh step on the 30 m grid (default: the shot's)")
+    ap.add_argument("--dist", type=float, default=1.0, help="test: the camera's distances times this (30 Nov: sharper terrain)")
     a = ap.parse_args(argv)
     shot = SHOTS[a.shot]
+    shot["keys"] = [k[:3] + [k[3] * a.dist] + k[4:] for k in shot["keys"]]
     ex = F["examples"][shot["site"]]
     sc = setup(a.samples)
     world(sc)
