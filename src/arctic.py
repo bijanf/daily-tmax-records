@@ -276,7 +276,7 @@ LAST = dict(hook=CUES["hook"]["pole"] + 0.5, fuels=CUES["fuels"]["glow"][1], war
             paper=CUES["paper"]["free"] + 0.5, call=CUES["call"]["send"] + 0.5)
 # the globe: centre latitude, longitude, zoom, disc centre x, y and radius (px); keyframes [t, ...] inside each scene.
 # The Earth rests wherever nothing has to be shown by moving it (a full frame of clouds that drifts costs about
-# 30 Mbit/s; the wind's dashes, the ring, the bars and the dots keep every hold alive).
+# 30 Mbit/s); the wind's dashes keep every hold alive, dimly behind the cards too (film.js: look.jet).
 VIEW = dict(
     hook=[[0.0, 33.5, 53.5, 2.9, 540, 1030, 730], [1.5, 34.0, 53.5, 2.8, 540, 1030, 730], [4.0, 61.0, 53.0, 1.0, 540, 1030, 730]],
     fuels=[[0.0, 61.0, 53.0, 1.0, 540, 1030, 730]],

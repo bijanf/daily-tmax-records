@@ -236,7 +236,7 @@ async function main() {
     css(el("div", "t m", card, K.unit), { left: 30, top: 10 });
     const so = plate(f, K.so, ""), hedge = plate(f, K.hedge, "dark");
     [so, hedge].forEach(e => css(e, { fontSize: "44px", lineHeight: "64px" }));
-    return { ...f, look: { dim: 0.85, jet: 0, border: 0 }, fits: [[so, LOW, 36, 1.45], [hedge, LOW, 36, 1.45]],
+    return { ...f, look: { dim: 0.85, jet: 0.4, border: 0 }, fits: [[so, LOW, 36, 1.45], [hedge, LOW, 36, 1.45]],
       prep() {                                         // the card under the headline's plates, the conclusion and the hedge under the card
         const top = f.head.offsetTop + f.head.offsetHeight + 8, y1 = top + HT + 14, y2 = y1 + so.offsetHeight + 10;
         css(card, { top }); css(so, { right: 156, top: y1 }); css(hedge, { right: 156, top: y2 });
@@ -272,7 +272,7 @@ async function main() {
     const dots = F.dots.map((o, i) => ({ o, c: svg("circle", { cx: (x0 - i * step).toFixed(1), cy: yOf(o.h), r: 10.5, stroke: "#fff", "stroke-width": 2.5 }, g) }));
     const e1 = plate(f, K.end, "more"), e3 = plate(f, K.scenario, "dark");      // the result (its years stand on the card's chip) and its scenario
     css(e3, { fontSize: "40px", lineHeight: "58px" });
-    return { ...f, look: { dim: 0.85, jet: 0, border: 0 }, fits: [[e1, LOW, 40, 1.5], [e3, LOW, 34, 1.5], [up, LOW - 120, 28, 1.3], [down, LOW - 120, 28, 1.3], [dot, LOW - 100, 28, 1.3]],
+    return { ...f, look: { dim: 0.85, jet: 0.4, border: 0 }, fits: [[e1, LOW, 40, 1.5], [e3, LOW, 34, 1.5], [up, LOW - 120, 28, 1.3], [down, LOW - 120, 28, 1.3], [dot, LOW - 100, 28, 1.3]],
       prep() {
         const top = f.head.offsetTop + f.head.offsetHeight + 8, y1 = top + HT + 16, y3 = y1 + e1.offsetHeight + 10;
         css(card, { top }); css(e1, { right: 156, top: y1 }); css(e3, { right: 156, top: y3 });
