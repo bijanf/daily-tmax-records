@@ -75,7 +75,7 @@ def scenes(F: dict) -> list:
              sources="Landsat 5, 8, 9 (USGS, via Microsoft Planetary Computer) · SRTM / GMT"),
         dict(key="level", length=9.0, title="۱۳۷۴: {بالاترین} ترازِ دریا // در ۹۰ سالِ اخیر", small="حالا حدودِ ۲٫۵ متر پایین‌تر",
              small_at=[1.6], chart=dict(at=2.0, **L),
-             sources="CASPCOM gauges (Baku, Makhachkala: highest annual mean since 1934) · NASA altimetry"),
+             sources="CASPCOM gauges (Baku, Makhachkala) · NASA altimetry"),
         dict(key="gomishan", length=12.5, title="گمیشان: لبه‌ی آب // حدودِ ۵ کیلومتر {عقب رفته}",
              small="جاهایی تا حدودِ ۸ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع دریا و تالاب حالا خشکی است", small_at=[2.6, 5.6],
              chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=0.8, slot=0)],
@@ -90,7 +90,7 @@ def scenes(F: dict) -> list:
         dict(key="gorgan", length=8.0, title="خلیجِ گرگان: // تقریباً {نیمی از آبش} رفته", small="حدودِ ۵۶۰ کیلومترِ مربع در ۱۳۷۴، حدودِ ۲۹۴ در ۱۴۰۵",
              small_at=[1.6], dates=["شهریورِ ۱۳۷۴", "مرداد تا مهرِ ۱۴۰۵"], flip=[0.4, 1.4],
              sources="Landsat (USGS), the Gorgan Bay reel's measure"),
-        dict(key="end", length=9.5, title="دریا همه‌جا تقریباً همان‌قدر پایین آمد؛ // ساحلِ کم‌شیب {کیلومترها} عقب رفت",
+        dict(key="end", length=9.52, title="دریا همه‌جا تقریباً همان‌قدر پایین آمد؛ // ساحلِ کم‌شیب {کیلومترها} عقب رفت",
              small="سؤالِ بعدی‌تان درباره‌ی کاسپین چیست؟ // در کامنت بنویسید", small_at=[3.0, 4.4], sources=""),
     ]
 
