@@ -113,21 +113,33 @@ def read(feat, box, T, shape) -> dict | None:
 
 
 def fetch(seg: str) -> dict:
-    box, prs, _ = SEGMENTS[seg]
+    box, prs, side = SEGMENTS[seg]
     W, S, E, N = box
     nx, ny = int(round((E - W) / G)), int(round((N - S) / G))
     T = from_origin(W, N, G, G)
     res = {}
     for year, sensors in YEARS.items():
         f = OUT / f"{seg}_{year}.npz"
-        if f.exists() and "nwet_m" in np.load(f).files:
+        if f.exists() and "seacheck" in np.load(f).files:
             res[year] = dict(np.load(f))
             continue
         feats = search(box, year, prs, sensors)
         with ThreadPoolExecutor(4) as ex:
             got = [g for g in ex.map(lambda ft: read(ft, box, T, (ny, nx)), feats) if g is not None]
+        # a pass that does not see the open sea as water (glint, thin cloud the QA missed) is dropped: the seaward tenth of
+        # the box must be wet in >= 90 % of its clear pixels (30 Nov: Ramsar's and Anzali's 2026 passes)
+        k = max(1, (nx if side in ("west", "east") else ny) // 10)
+        strip = dict(north=np.s_[:k, :], south=np.s_[-k:, :], west=np.s_[:, :k], east=np.s_[:, -k:])[side]
+        keep = []
+        for g in got:
+            c = g["clear"][strip]
+            share = g["wet_base"][strip][c].mean() if c.sum() > 100 else np.nan
+            if np.isfinite(share) and share >= 0.9:
+                keep.append(g)
+        print(f"  {seg} {year}: {len(got) - len(keep)} of {len(got)} passes dropped (open sea not read as water)", flush=True)
+        got = keep
         z = dict(nclear=np.sum([g["clear"] for g in got], axis=0).astype(np.int16) if got else np.zeros((ny, nx), np.int16),
-                 passes=len(got), ids=np.array([ft["id"] for ft in feats]))
+                 passes=len(got), ids=np.array([ft["id"] for ft in feats]), seacheck=1)
         for k in THRESH:
             z["nwet_" + k] = np.sum([g["wet_" + k] for g in got], axis=0).astype(np.int16) if got else np.zeros((ny, nx), np.int16)
         np.savez_compressed(f, **z)
