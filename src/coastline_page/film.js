@@ -180,6 +180,7 @@ async function main() {
       L.forEach(([text, x, y, a, anchor], k) => { const e = o.labs[k]; e.innerHTML = ""; decimals(e, text);
         css(e, { display: "block", fontSize: k === 0 ? "32px" : "30px", fontWeight: k === 0 ? 800 : 700, top: y, opacity: a,
                  color: k === 1 || k === 3 ? "#A03129" : "#2E2118" });
+        if (k === 3) css(e, { background: "rgba(251, 247, 240, 0.96)", borderRadius: "10px", padding: "0 10px 2px" });  // off the line
         css(e, { left: anchor === "right" ? x - e.offsetWidth : x }); });
       touch(o.labs);
       below = y0 + h + 24;
