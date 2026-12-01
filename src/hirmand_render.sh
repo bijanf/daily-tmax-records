@@ -4,7 +4,7 @@
 #   src/hirmand_render.sh [scene ...]      # all eight scenes when none is named
 B=${BLENDER:-$HOME/opt/blender-4.5.17-linux-x64/blender}
 cd "$(dirname "$0")/.." || exit 1
-scenes=${*:-hook answer before chart route readings chahnimeh end}
+scenes=${*:-hook answer before route readings chahnimeh end}
 for s in $scenes; do
   echo "== $s $(date +%T)"
   "$B" -b --python src/hirmand_blender.py -- --shot "$s" --samples 20 2>&1 | grep -E "BUILD|FRAME .* (0|50|100|150|200|250|300)/|Error|Traceback"
