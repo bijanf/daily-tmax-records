@@ -44,14 +44,29 @@ JRC = "/vsicurl/https://storage.googleapis.com/global-surface-water/downloads202
 # body: box (W, S, E, N), seed points (lat, lon) of its JRC pieces
 BODIES = dict(
     gowd=((61.25, 29.60, 62.56, 30.15), [(29.846, 61.887)]),
+    # the two basins apart (pictures of 1 Dec 2026): the west one at the Shela's mouth (water in summer 2025), the east one
+    # at the end of Alcis's canal (the April 2024 fill); split at 61.80 E
+    gowd_west=((61.25, 29.60, 61.80, 30.05), [(29.800, 61.450), (29.780, 61.520)]),
+    gowd_east=((61.80, 29.65, 62.56, 30.15), [(29.920, 62.250), (29.870, 62.100)]),
     chahnimeh=((61.50, 30.72, 61.76, 30.87), [(30.780, 61.567), (30.819, 61.702), (30.777, 61.659), (30.766, 61.696)]),
     # the dam at 30.322 N 61.873 E (OpenStreetMap; feas_hirmand/literature.md), the reservoir's two basins about
     # 30.25-30.33 N, 61.77-61.99 E (Alcis 2022 polygons); filled from 2021, so not in JRC's 1984-2021 extent: the
     # footprint is the whole box (desert around; the Helmand's channel inside it counts too)
     kamalkhan=((61.74, 30.22, 62.02, 30.36), "box"),
+    # validation only: the whole Hamoun on path 157, against the reviewed spring series (data/hamoun/area_spring.csv)
+    hamoun=((60.90, 30.40, 62.15, 31.66), [(31.413, 61.784), (30.859, 61.236)]),     # Puzak, Hirmand (the centroid is land)
+    # the routes (advisor, 1 Dec 2026): 1-km strips along Alcis's lines (feas_hirmand/src/alcis; StoryMap 2022), their ends
+    # in the reservoir and the basin left out: is the corridor wet before a fill?
+    canal=((61.75, 29.95, 62.10, 30.27), ("line", "New_Canal_System.geojson", 0)),
+    shela=((60.95, 29.86, 61.60, 30.66), ("line", "Previous_Filling_System.geojson", 0)),
 )
+ALCIS = Path.home() / "Documents/instagram_research/feasibility/feas_hirmand/src/alcis"
+PATHS = {"hamoun": {"157"}}
 YEARS = range(2013, 2027)
-PAIRED = {"gowd"}                                      # bodies wider than one path: two paths' overpasses <= 8 days apart
+if "--years" in sys.argv:                              # e.g. --years 2024 2026 (validation runs)
+    YEARS = [int(x) for x in sys.argv[sys.argv.index("--years") + 1:]]
+    sys.argv = sys.argv[:sys.argv.index("--years")]
+PAIRED = {"gowd", "gowd_west", "gowd_east"}                                    # bodies wider than one path: two paths' overpasses <= 8 days apart
 
 
 def footprint(name: str) -> tuple:
@@ -75,6 +90,18 @@ def footprint(name: str) -> tuple:
         out = np.maximum(out, (dst > 0).astype(np.uint8))
     if seeds == "box":
         return np.ones((ny, nx), bool), T, (ny, nx)
+    if isinstance(seeds, tuple) and seeds[0] == "line":
+        import json
+        g = json.load(open(ALCIS / seeds[1]))["features"][seeds[2]]["geometry"]["coordinates"]
+        pts = np.array(g, float)
+        line = np.zeros((ny, nx), bool)
+        for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):           # dense samples along each segment
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) / (G / 3)) + 2
+            xs, ys = np.linspace(x0, x1, n), np.linspace(y0, y1, n)
+            ii, jj = ((xs - W) / G).astype(int), ((N - ys) / G).astype(int)
+            ok = (ii >= 0) & (ii < nx) & (jj >= 0) & (jj < ny)
+            line[jj[ok], ii[ok]] = True
+        return ndimage.binary_dilation(line, iterations=17), T, (ny, nx)          # ~500 m each side
     lab, _ = ndimage.label(out)
     keep = np.zeros_like(out, bool)
     for la, lo_ in seeds:
@@ -119,6 +146,9 @@ def read_scene(feat, box, T, shape):
             qi = np.where(np.isfinite(qg), qg, 1).astype(np.uint16)
             r = {k: to_grid(np.where(v == 0, np.nan, v * SCALE + OFFSET)) for k, v in dn.items()}
             clear = ((qi & 1) == 0) & ((qi & 0b11110) == 0) & np.isfinite(r["green"]) & np.isfinite(r["swir16"])
+            with np.errstate(all="ignore"):               # the Hamoun reels' WATERLIKE (get_hamoun.py): water QA calls cloud
+                waterlike = (r["swir16"] < 0.10) & ((r["green"] - r["swir16"]) / (r["green"] + r["swir16"]) > 0.3)
+            clear |= ((qi & 1) == 0) & waterlike
             return clear, r
         except Exception as ex:                       # network hiccups
             err = repr(ex)[:160]
@@ -169,6 +199,8 @@ def main() -> None:
         print(f"== {name}: footprint {float((px * fp).sum()):.1f} km2", flush=True)
         for y in YEARS:
             feats = search(box, y)
+            if name in PATHS:
+                feats = [f for f in feats if f["id"][10:13] in PATHS[name]]
             groups = {}
             for f in feats:                               # the rows of one overpass: same path, same date
                 groups.setdefault((f["id"][10:13], f["properties"]["datetime"][:10]), []).append(f)
