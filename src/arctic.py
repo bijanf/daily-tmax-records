@@ -1,23 +1,29 @@
-"""«این سامانه‌ی بارشی سوختش را از کجا می‌آورد؟» (arctic_fa): the words, numbers, pictures and clock of the reel on
+"""«این سامانه‌ی بارشی سوختش را از کجا می‌آورد؟» (arctic_fa): the words, numbers, pictures, camera and clock of the reel on
 Rostami, Fallah et al. (2026), "Towards a theoretical understanding of Arctic amplification dynamics", npj Climate and
 Atmospheric Science 9:173, doi 10.1038/s41612-026-01439-z.
 
 The paper is about the Arctic atmosphere and holds no result for Iran, and how strongly the warming Arctic changes the
 waves of the mid-latitudes is debated (IPCC AR6 WG1, Cross-Chapter Box 10.1: low confidence). So the reel asks nothing
-about the Arctic over its opening picture. It opens on a real picture of a rain system over Iran (NOAA-21 VIIRS,
-7 Nov 2026 = 16 Aban 1405) with that hour's wind at 250 hPa (ERA5 reanalysis) and asks where the system gets its fuel:
-textbook physics (the temperature difference between the high and the low latitudes, and the heat that water vapour
-releases when it condenses; Catto et al. 2019). Then: the system came on the jet stream's waves, like most rainy days
-in Iran (Alijani & Harman 1985: over 70 per cent of precipitation days); the measured warming around the pole against
-the tropics (NASA GISTEMP, the paper's two periods) with the hedge said on the picture; the paper's result (the
-diabatic number D of each CMIP6 model against the threshold 0.03, SSP5-8.5); the paper's limit in plain words; the
-owner's call.
+about the Arctic over its opening picture. Six scenes, one idea each, no chart, no narration (the owner, 1 Dec 2026:
+at most 60 s; the first 3 s decide; the mechanism as a picture on real places):
+
+  1 hook    low over the rain system of 7 Nov 2026 (16 Aban 1405; NOAA-21 VIIRS), turning, with that hour's wind at
+            250 hPa (ERA5 reanalysis): where does it get its fuel? From two things (textbook: Catto et al. 2019). The
+            camera stays on the system for the first 3 s and rises afterwards.
+  2 waves   the system came on the jet stream's waves, like most rainy days in Iran (Alijani & Harman 1985: over 70 per
+            cent of precipitation days).
+  3 warm    the first fuel's two ends on the Earth with their measured warming between the paper's two periods (NASA
+            GISTEMP: about 1.5 C around the pole, about 0.3 C around the equator); the conclusion and its hedge together.
+  4 paper   what the paper shows: in most climate models, with very high emissions (a scenario, not a forecast), water
+            vapour becomes decisive too at the North Pole.
+  5 limit   what it is not about: Iran's rain; the question stays open. The paper's card.
+  6 call    the owner's call, and one question for the comments.
 
 Every number on screen is computed here from the files of src/get_arctic.py and asserted against the value its words
 carry. The model table is the paper's own (not public; see get_arctic.py); MPI-ESM1-2-HR is left out as in the released
-code. The screen says "most models" and prints no share.
+code. The screen says "most models" and prints no share and no dots.
 
-    python -I src/arctic.py      writes outputs/onebit/arctic/film.json and the narration's text; prints the numbers
+    python -I src/arctic.py      writes outputs/onebit/arctic/film.json; prints the numbers and the reading-time table
 """
 
 from __future__ import annotations
@@ -174,44 +180,41 @@ def border() -> list:
 
 
 # ── the words ────────────────────────────────────────────────────────────────────────────────────────────────────
-SCENES = ("hook", "fuels", "warm", "line", "paper", "call")
-PLACES = dict(iran=(32.3, 54.3), pole=(89.9, 53.0), system=(36.5, 49.0), jet=(56.0, 30.0), cold=(80.0, 53.0), warm=(27.0, 20.0),
-              vapour=(36.0, 49.5))
+SCENES = ("hook", "waves", "warm", "paper", "limit", "call")
+PLACES = dict(iran=(32.3, 54.3), pole=(89.9, 53.0), system=(36.5, 49.0), jet=(56.0, 30.0),
+              iran_low=(32.8, 51.8), system_low=(36.0, 50.6))             # where the two names stand during the low pass
 
 
 def words(n: dict) -> dict:
     g = n["gistemp"]
     span = lambda a, b: f"{persian_year(a)} تا {persian_year(b)}"       # noqa: E731
+    sky = "NASA VIIRS (NOAA-21) · ERA5 wind, 250 hPa · 7 Nov 2026 // north of 62 N: Blue Marble + sea ice (GHRSST MUR)"
     return dict(
         tag="هوا و اقلیم",
         scenes=dict(
             hook=("این سامانه‌ی بارشی // {سوختش را از کجا می‌آورد؟}", "از دو چیز: اختلافِ دمای قطب و استوا، // و بخارِ آب"),
-            fuels=("این سامانه سوارِ موج‌های رودباد آمد، // {مثلِ بیشترِ روزهای بارانیِ ما}", ""),
+            waves=("این سامانه سوارِ موج‌های رودباد آمد، // {مثلِ بیشترِ روزهای بارانیِ ما}", ""),
             warm=(f"گرم شدنِ هوا، {span(*NOW)} // نسبت به {span(*THEN)}:", ""),
-            line=("مقاله‌ی ما: در قطبِ شمال // {بخارِ آب چقدر مهم می‌شود؟}", ""),
-            paper=("این مقاله درباره‌ی قطبِ شمال است، // {نه بارانِ ایران}", "این‌که گرم شدنِ قطب بر بارانِ ما // اثر دارد یا نه، و چقدر، هنوز پرسشی باز است"),
+            paper=("مقاله‌ی ما: در قطبِ شمال // {بخارِ آب هم تعیین‌کننده می‌شود}", ""),
+            limit=("این مقاله درباره‌ی قطبِ شمال است، // {نه بارانِ ایران}", "گرم شدنِ قطب بر بارانِ ما // اثر دارد؟ چقدر؟ هنوز نمی‌دانیم"),
             call=("اگر می‌خواهید ادامه بدهم، // {با بازنشر انگیزه بدهید}", "با هم آگاهی را بیشتر می‌کنیم")),
         sources=dict(
-            hook="NASA VIIRS (NOAA-21) · ERA5 wind, 250 hPa · 7 Nov 2026 // north of 62 N: Blue Marble + sea ice (GHRSST MUR)",
-            fuels="NASA VIIRS (NOAA-21) · ERA5 wind, 250 hPa · 7 Nov 2026 // north of 62 N: Blue Marble + sea ice (GHRSST MUR) // Alijani & Harman 1985 · Catto et al. 2019",
-            warm="NASA GISTEMP v4 · 64-90 N; 24 S-24 N // debate: IPCC AR6 WG1, Cross-Chapter Box 10.1",
-            line="Rostami, Fallah et al. 2026 (npj Clim. Atmos. Sci.) // CMIP6 models, SSP5-8.5",
-            paper="doi.org/10.1038/s41612-026-01439-z",
-            call="NASA VIIRS (NOAA-21) · ERA5 wind, 250 hPa · 7 Nov 2026 // north of 62 N: Blue Marble + sea ice (GHRSST MUR)"),
-        hook=dict(iran="ایران", pole="قطبِ شمال", system="سامانه‌ی بارشیِ ۱۶ آبانِ ۱۴۰۵", jet="رودباد (جت‌استریم)"),
-        fuels=dict(one="سوختِ اول: اختلافِ دمای قطب و استوا", two="سوختِ دوم: بخارِ آب", two_small="وقتی ابر می‌شود، گرما آزاد می‌کند",
-                   cold="هوای سرد", warm="هوای گرم"),
+            hook=sky,
+            waves=sky + " // Alijani & Harman 1985 · Catto et al. 2019",
+            warm="NASA GISTEMP v4 · 64-90 N; 24 S-24 N // debate: IPCC AR6 WG1, Cross-Chapter Box 10.1 // picture: NASA VIIRS, Blue Marble, sea ice (GHRSST MUR)",
+            paper="Rostami, Fallah et al. 2026 (npj Clim. Atmos. Sci.) // CMIP6 models, SSP5-8.5 // picture: NASA VIIRS, Blue Marble, sea ice (GHRSST MUR)",
+            limit="doi.org/10.1038/s41612-026-01439-z",
+            call=sky),
+        hook=dict(iran="ایران", system="۱۶ آبانِ ۱۴۰۵"),
+        waves=dict(jet="رودباد (جت‌استریم)", pole="قطبِ شمال"),
         warm=dict(less=f"اطرافِ استوا: حدودِ {dec(g['24S-24N'])} درجه", more=f"اطرافِ قطبِ شمال: حدودِ {dec(g['64N-90N'])} درجه",
-                  so="پس نزدیکِ زمین، // اختلافِ دمای قطب و استوا کم شده", hedge="اثرش بر موج‌های رودباد؟ // هنوز محلِ بحثِ دانشمندان است",
-                  north="قطبِ شمال", equator="استوا", south="قطبِ جنوب", unit="درجه گرم‌تر", hot="64N-90N", mid="24S-24N",
-                  belts=[dec(g[k]) for k, _, _ in BELTS]),
-        line=dict(dot="هر نقطه: یک مدلِ اقلیمی (شبیه‌سازیِ رایانه‌ای)", above="بالای خط: بخارِ آب هم تعیین‌کننده می‌شود", below="پایینِ خط: اختلافِ دما تعیین‌کننده است",
-                  past=f"گذشته: {span(1980, 2000)}", mid=f"آینده‌ی نزدیک‌تر: {span(2040, 2060)}", far=f"آینده‌ی دور: {span(2080, 2100)}",
-                  end="در آینده‌ی دور، بیشترِ مدل‌ها بالای خط",           # the years stand on the card's chip above it
-                  scenario="با انتشارِ خیلی زیادِ گازهای گلخانه‌ای // (سناریو، نه پیش‌بینی)"),
-        paper=dict(title="Towards a theoretical understanding of Arctic amplification dynamics", authors="Rostami, Fallah et al. (2026)",
-                   journal="npj Climate and Atmospheric Science", free="رایگان؛ لینک در کامنتِ اول"),
-        call=dict(send="برای کسی بفرستید که می‌گوید // «قطب فقط کمی گرم‌تر می‌شود، همین»"),
+                  so="پس نزدیکِ زمین، اختلافِ دمای این دو کم شده", hedge="اثرش بر موج‌های رودباد؟ هنوز محلِ بحث است",
+                  at_more=[70.0, 0.0], at_less=[6.0, 0.0]),            # where each tag stands: latitude, longitude from the camera's
+        paper=dict(how="در بیشترِ مدل‌های اقلیمی، // با انتشارِ خیلی زیادِ گازهای گلخانه‌ای // (سناریو، نه پیش‌بینی)",
+                   when=f"آینده‌ی دور: {span(2080, 2100)}"),
+        limit=dict(title="Towards a theoretical understanding of Arctic amplification dynamics", authors="Rostami, Fallah et al. (2026)",
+                   journal="npj Climate and Atmospheric Science"),
+        call=dict(ask="۱۶ آبان در شهرِ شما باران آمد؟"),
     )
 
 
@@ -223,73 +226,102 @@ def count(s: str) -> float:
     return sum(0.4 if re.match(r"^[\d۰-۹٪%٫٬.,:+\-−–()\[\]/«»؟?؛]+$", t) else 1.0 for t in toks)
 
 
-def reading(w: dict, k: str) -> float:
-    """1 s + (headline and small line + half the labels) / 2.5 words a second."""
+def strings(w: dict, k: str) -> tuple[list, list]:
+    """A scene's strings: those read in full (the headline, the small line, the plates) and the labels (half weight)."""
     full = [w["scenes"][k][0], w["scenes"][k][1]]
     half: list = []
     if k == "hook":
-        half += [w["hook"][x] for x in ("iran", "pole", "system", "jet")]
-    elif k == "fuels":
-        full += [w["fuels"]["one"], w["fuels"]["two"], w["fuels"]["two_small"]]
-        half += [w["fuels"]["cold"], w["fuels"]["warm"], w["hook"]["jet"]]
+        half += [w["hook"]["iran"], w["hook"]["system"]]
+    elif k == "waves":
+        half += [w["waves"]["jet"], w["waves"]["pole"]]
     elif k == "warm":
-        full += [w["warm"]["less"], w["warm"]["more"], w["warm"]["so"], w["warm"]["hedge"]]
-        half += [w["warm"][x] for x in ("north", "equator", "south", "unit")]
-    elif k == "line":
-        full += [w["line"]["end"], w["line"]["scenario"], w["line"]["above"], w["line"]["below"]]
-        half += [w["line"][x] for x in ("dot", "past", "far")]
+        full += [w["warm"][x] for x in ("less", "more", "so", "hedge")]
     elif k == "paper":
-        full += [w["paper"]["free"]]
+        full += [w["paper"]["how"]]
+        half += [w["paper"]["when"]]
     elif k == "call":
-        full += [w["call"]["send"]]
+        full += [w["call"]["ask"]]
+    return full, half
+
+
+def reading(w: dict, k: str) -> float:
+    """1 s + (headline, small line and plates + half the labels) / 2.5 words a second."""
+    full, half = strings(w, k)
     return 1.0 + (sum(map(count, full)) + 0.5 * sum(map(count, half))) / 2.5
-
-
-# ── the owner's narration (he reads over the finished silent film, about 1.5 words a second, pauses included) ────────
-VOICE = dict(
-    hook="این سامانه‌ی بارشی سوختش را از کجا می‌آورد؟ از دو چیز: اختلافِ دمای قطب و استوا، و بخارِ آب.",
-    fuels="این سامانه سوارِ موج‌های رودباد آمد، مثلِ بیشترِ روزهای بارانیِ ما. این موج‌ها مثلِ ماشینِ دوگانه‌سوز دو سوخت دارند.",
-    warm="اطرافِ استوا حدودِ سه‌دهمِ درجه گرم‌تر شده، اطرافِ قطبِ شمال حدودِ یک‌ونیم درجه. پس نزدیکِ زمین، اختلافِ دما کم شده. "
-         "اثرش بر موج‌های رودباد هنوز محلِ بحث است.",
-    line="در مقاله‌ی ما هر نقطه یک مدلِ اقلیمی است. بالای خط، بخارِ آب هم تعیین‌کننده می‌شود. با انتشارِ خیلی زیادِ گازهای گلخانه‌ای، "
-         "در آینده‌ی دور بیشترِ مدل‌ها بالای خط‌اند.",
-    paper="این مقاله درباره‌ی قطبِ شمال است، نه بارانِ ایران. اثرِ گرم شدنِ قطب بر بارانِ ما هنوز پرسشی باز است.",
-    call="اگر می‌خواهید ادامه بدهم، با بازنشر انگیزه بدهید. با هم آگاهی را بیشتر می‌کنیم.")
-VOICE_WPS, VOICE_SLACK = 1.5, 0.75                                       # his pace (13 Nov 2026); a breath a scene
-
-
-def spoken(k: str) -> float:
-    """Seconds the owner needs to read a scene's narration."""
-    return len(VOICE[k].split()) / VOICE_WPS + VOICE_SLACK
 
 
 # ── the clock ────────────────────────────────────────────────────────────────────────────────────────────────────
 # moments inside a scene (seconds after its start); the score plays to them
 CUES = dict(
-    hook=dict(pull=[1.4, 3.8], answer=2.0, jet=3.2, pole=3.8),
-    fuels=dict(one=4.2, cold=4.8, warm=5.3, two=8.0, glow=[8.0, 9.0]),
-    warm=dict(less=0.5, bars=[0.9, 4.5], more=4.1, so=8.2, hedge=8.2),      # the hedge lands with the conclusion, never after it
-    line=dict(dots=[0.5, 1.5], labels=1.8, mid=[7.0, 8.6], far=[11.0, 12.6], end=13.4, scenario=14.2),
-    paper=dict(card=0.4, free=8.4),
-    call=dict(icon=1.0, send=5.4))
-LAST = dict(hook=CUES["hook"]["pole"] + 0.5, fuels=CUES["fuels"]["glow"][1], warm=CUES["warm"]["hedge"] + 0.5, line=CUES["line"]["scenario"] + 0.5,
-            paper=CUES["paper"]["free"] + 0.5, call=CUES["call"]["send"] + 0.5)
-# the globe: centre latitude, longitude, zoom, disc centre x, y and radius (px); keyframes [t, ...] inside each scene.
-# The Earth rests wherever nothing has to be shown by moving it (a full frame of clouds that drifts costs about
-# 30 Mbit/s); the wind's dashes keep every hold alive, dimly behind the cards too (film.js: look.jet).
+    hook=dict(answer=2.0, rise=[3.2, 6.2]),              # the camera stays low over the system for the first 3.2 s
+    waves=dict(jet=1.2, pole=1.6),
+    warm=dict(less=1.2, more=2.4, so=7.2),               # the hedge lands with the conclusion (one cue)
+    paper=dict(how=1.2),
+    limit=dict(card=0.6),
+    call=dict(icon=1.0, ask=2.4))
+LAST = dict(hook=CUES["hook"]["rise"][1], waves=CUES["waves"]["pole"] + 0.5, warm=CUES["warm"]["so"] + 0.5, paper=CUES["paper"]["how"] + 0.5,
+            limit=CUES["limit"]["card"] + 0.6, call=CUES["call"]["ask"] + 0.5)
+LEAD = 1.0                                                               # seconds a scene's camera takes over from the one before
+# The camera of each scene, keyframes [t, latitude and longitude it looks at, its range from that place (Earth radii),
+# its tilt off the vertical there (degrees), the compass direction it looks to, its focal length (px), and where its
+# axis meets the stage (x, y)]. The Earth rests wherever nothing has to be shown by moving it (a full frame of clouds
+# that drifts costs about 30 Mbit/s); the wind's dashes keep every hold alive.
+FAR = 11.0                                                               # a camera far enough to see nearly half the Earth
+far = lambda disc: round(disc * math.sqrt((FAR + 1) ** 2 - 1))          # noqa: E731  the focal length for a disc of that radius (px)
+
+
+def flight(low0: list, low1: list, high: list, t1: float, t2: float, bow: float = 0.0, step: float = 0.1) -> list:
+    """The opening's camera path, a key every `step` s, each reached at a steady pace: from low0 to low1 in t1 s
+    without a start-up (the first frame already moves), then up to `high` by t2 while the low pass's own pace dies
+    away, so nothing halts between the two. The range and the focal length are laid out in logarithms. On the way
+    up the camera bows `bow` degrees of longitude to the side and comes back (east of the Caspian Sea two passes of
+    the satellite meet in a straight edge; the bow keeps that edge at the frame's side while the picture is large)."""
+    logs = (2, 5)
+    pack = lambda k: [math.log(v) if i in logs else float(v) for i, v in enumerate(k)]                    # noqa: E731
+    a, b, c = pack(low0), pack(low1), pack(high)
+    pace = [(y - x) / t1 for x, y in zip(a, b)]
+    aim = [z - w * (t2 - t1) / 2 for z, w in zip(c, pace)]              # what the eased move aims at; the dying pace adds the rest
+    keys = []
+    for i in range(round(t2 / step) + 1):
+        t = min(i * step, t2)
+        if t <= t1:
+            x = [p + w * t for p, w in zip(a, pace)]
+        else:
+            u = (t - t1) / (t2 - t1)
+            x = [q + (z - q) * u * u * (3 - 2 * u) + w * (t - t1) * (1 - u / 2) for q, z, w in zip(b, aim, pace)]
+            x[1] += bow * math.sin(math.pi * u) ** 2
+        keys.append([round(t, 3)] + [round(math.exp(v) if i in logs else v, 5) for i, v in enumerate(x)] + ["l"])
+    return keys
+
+
+# the opening: low over the rain system (about 670 km up, coming down to 540 km: at the range of 0.17 the picture's
+# own pixels are about as large as the screen's), from the south-west, the head of the Persian Gulf in front and the
+# Caspian Sea behind the clouds, turning round the system towards the south while closing in; then up to the whole Earth
 VIEW = dict(
-    hook=[[0.0, 33.5, 53.5, 2.9, 540, 1030, 730], [1.5, 34.0, 53.5, 2.8, 540, 1030, 730], [4.0, 61.0, 53.0, 1.0, 540, 1030, 730]],
-    fuels=[[0.0, 61.0, 53.0, 1.0, 540, 1030, 730]],
-    warm=[[0.0, 61.0, 53.0, 1.0, 540, 1030, 730]],
-    line=[[0.0, 72.0, 40.0, 1.15, 540, 1030, 730]],
-    paper=[[0.0, 38.5, 51.0, 1.6, 540, 1030, 730]],
-    call=[[0.0, 58.0, 50.0, 1.0, 540, 1030, 730]])
+    hook=flight([34.5, 51.5, 0.22, 67.0, 50.0, 1500, 540, 1000], [34.9, 51.2, 0.17, 64.0, 16.0, 1500, 540, 1000],
+                [61.0, 53.0, FAR, 0.0, 0.0, far(730), 540, 1030], CUES["hook"]["rise"][0], CUES["hook"]["rise"][1], bow=-8.0),
+    waves=[[0.0, 55.0, 53.0, 1.6, 40.0, 0.0, 1500, 540, 780]],
+    warm=[[0.0, 40.0, 60.0, FAR, 0.0, 0.0, far(540), 540, 900], [16.0, 40.0, 46.0, FAR, 0.0, 0.0, far(540), 540, 900]],
+    paper=[[0.0, 78.0, 40.0, 2.0, 30.0, 10.0, 1600, 540, 900]],
+    limit=[[0.0, 38.5, 51.0, FAR, 0.0, 0.0, far(1168), 540, 1100]],
+    call=[[0.0, 58.0, 50.0, FAR, 0.0, 0.0, far(730), 540, 1030]])
 
 
 def seconds(w: dict) -> list[float]:
-    """Each scene: long enough to read, a hold of 3 s after its last picture lands, and long enough for the owner's
-    narration; rounded up to 0.25 s."""
-    return [math.ceil(4 * max(reading(w, k), LAST[k] + 3.0, spoken(k))) / 4 for k in SCENES]
+    """Each scene: long enough to read, and a hold of 3 s after its last picture lands; rounded up to 0.25 s."""
+    return [math.ceil(4 * max(reading(w, k), LAST[k] + 3.0)) / 4 for k in SCENES]
+
+
+def table(w: dict, secs: list) -> str:
+    """The reading-time table (counted before any preview): words, the time to read them, the last cue, the length."""
+    rows = ["scene    words  (full + labels/2)   read   last cue + 3   length"]
+    for k, sec in zip(SCENES, secs):
+        full, half = strings(w, k)
+        a, b = sum(map(count, full)), 0.5 * sum(map(count, half))
+        rows.append(f"{k:7s} {a + b:6.1f}  ({a:4.1f} + {b:4.1f})      {reading(w, k):5.1f}   {LAST[k] + 3.0:10.1f}   {sec:6.2f}")
+    rows.append(f"total   {sum(sum(map(count, strings(w, k)[0])) + 0.5 * sum(map(count, strings(w, k)[1])) for k in SCENES):6.1f}"
+                f"{'':40s}{sum(secs):6.2f} s   ({sum(sum(map(count, strings(w, k)[0])) + 0.5 * sum(map(count, strings(w, k)[1])) for k in SCENES) / sum(secs):.2f} words a second)")
+    return "\n".join(rows)
 
 
 def film() -> dict:
@@ -300,57 +332,39 @@ def film() -> dict:
              ratio_tropics=g["64N-90N"] / g["24S-24N"], ratio_globe=g["64N-90N"] / g["Glob"])
     # the words carry the numbers: assert them against the data
     assert round(g["64N-90N"], 1) == 1.5 and round(g["24S-24N"], 1) == 0.3, (g["64N-90N"], g["24S-24N"])
-    assert 4.0 < n["ratio_tropics"] < 6.0, n["ratio_tropics"]
     if nn:                                                               # the second estimate, on its own belts (60-90 N, 20 S-20 N)
         assert 1.0 < nn["60N.90N"] < 1.8 and 0.2 < nn["20S.20N"] < 0.45 and nn["60N.90N"] / nn["20S.20N"] > 3.0, nn
-    assert n["share_above"] == 88 and len(m) == 33 and above["e"] == 29, (len(m), above)   # this table (not printed)
-    assert above["e"] / len(m) > 0.7 and above["h"] / len(m) < 0.35, above                  # «بیشترِ مدل‌ها بالای خط» in the far future, not in the past
+    assert len(m) == 33 and above["e"] / len(m) > 0.7 and above["h"] / len(m) < 0.35, (len(m), above)   # «در بیشترِ مدل‌های اقلیمی», in the far future
     assert (m.e > m.h).all(), "a model whose D falls"
     assert jet["max_near_iran"] >= 40.0, jet                             # a jet over Iran and its neighbours on that hour
     w = words(n)
     secs = seconds(w)
+    assert sum(secs) <= 60.0, f"the film is {sum(secs)} s long, over the owner's 60 s:\n{table(w, secs)}"
     starts = [sum(secs[:i]) for i in range(len(SCENES))]
-    belts = [dict(key=k, lat0=a, lat1=b, v=round(g[k], 3), label=w["warm"]["belts"][i]) for i, (k, a, b) in enumerate(BELTS)]
-    dots = [dict(h=round(float(r.h), 4), m=round(float(r.m), 4), e=round(float(r.e), 4)) for r in m.itertuples()]
     return dict(
-        fps=onebit.FPS, size=list(onebit.SIZES["reel"]), cover_t=4.6, end=float(sum(secs)), cues=CUES, view=VIEW, places=PLACES,
+        fps=onebit.FPS, size=list(onebit.SIZES["reel"]), cover_t=2.6, end=float(sum(secs)), cues=CUES, view=VIEW, lead=LEAD, places=PLACES,
         scenes=[dict(key=k, start=float(starts[i]), length=float(secs[i]), title=w["scenes"][k][0], small=w["scenes"][k][1],
                      source=w["sources"][k]) for i, k in enumerate(SCENES)],
-        numbers={k: v for k, v in n.items()},
+        numbers={k: v for k, v in n.items()}, table=table(w, secs),
         colours=dict(paper="#FBF7F0", ink="#1d140c", gold="#F6C445", temp="#D8452E", vapour="#2B7FD9", less="#BDE7B0", more="#FA8072",
                      cool="#f3ead8", wind="#FFFFFF"),
-        maps=dict(world="world.jpg", day="day_20261107.jpg", near="near_20261107.jpg", pxd=20, near_pxd=60, near_box=[20.0, 90.0, 10.0, 62.0],
-                  day_fade=[56.0, 62.0], ice="ice.png", ice_lat0=40.0),
-        jet=dict(lines=lines, min=JET_MIN, core=JET_CORE), border=border(), belts=belts, dots=dots, d_line=D_LINE, d_range=[0.016, 0.058],
+        maps=dict(world="world.jpg", day="day_20261107.jpg", near="near_20261107.jpg", near_box=[20.0, 90.0, 10.0, 62.0],
+                  close="close_20261107.jpg", close_box=[38.0, 64.0, 23.0, 43.0], day_fade=[56.0, 62.0], ice="ice.png", ice_lat0=40.0),
+        jet=dict(lines=lines, min=JET_MIN, core=JET_CORE, alt=0.012), border=border(),
         words={k: v for k, v in w.items() if k not in ("scenes", "sources")})
-
-
-def voice_script(data: dict) -> str:
-    """The narration, scene by scene, with each scene's window in the film (for the owner to read over the silent reel)."""
-    clock = lambda t: fa(f"{int(t // 60)}:{int(t % 60):02d}")          # noqa: E731
-    out = ["متنِ گفتار برای ریلِ «این سامانه‌ی بارشی سوختش را از کجا می‌آورد؟»", f"طولِ فیلم: {fa(round(data['end']))} ثانیه. هر خط را در بازه‌ی خودش بخوانید؛ عجله لازم نیست.", ""]
-    for i, sc in enumerate(data["scenes"], 1):
-        n = len(VOICE[sc["key"]].split())
-        out += [f"{fa(i)}) از {clock(sc['start'])} تا {clock(sc['start'] + sc['length'])}  ({fa(n)} کلمه، حدودِ {fa(round(n / VOICE_WPS))} ثانیه)", VOICE[sc["key"]], ""]
-    return "\n".join(out)
 
 
 def main() -> None:
     BUILD.mkdir(parents=True, exist_ok=True)
     ice()
     data = film()
-    social = ROOT / "outputs" / "onebit" / "social"
-    social.mkdir(parents=True, exist_ok=True)
-    (social / "arctic_fa_voice_script_fa.txt").write_text(voice_script(data), encoding="utf-8")
     (BUILD / "film.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     n = data["numbers"]
     print("GISTEMP, 2006-2024 minus 1986-2005:", {k: round(v, 3) for k, v in n["gistemp"].items() if k in ("Glob", "64N-90N", "24S-24N", "44N-64N", "24N-44N")})
-    print("  Arctic / tropics %.2f, Arctic / globe %.2f" % (n["ratio_tropics"], n["ratio_globe"]))
     print("NOAAGlobalTemp, same periods:", {k: round(v, 3) for k, v in n["noaa"].items()})
-    print("models with three periods (SSP5-8.5):", n["models"], "| above D = 0.03:", n["above"], f"| {n['share_above']} %")
+    print("models with three periods (SSP5-8.5):", n["models"], "| above D = 0.03:", n["above"])
     print("jet:", {k: (round(v, 2) if isinstance(v, float) else v) for k, v in n["jet"].items()})
-    print(f"{data['end']} s, {round(data['end'] * onebit.FPS)} frames:", ", ".join(f"{s['key']} {s['start']:g}+{s['length']:g}" for s in data["scenes"]))
-    print("narration:", {k: (len(v.split()), round(spoken(k), 1)) for k, v in VOICE.items()}, "words, seconds")
+    print(data["table"])
     print("saved", BUILD / "film.json")
 
 

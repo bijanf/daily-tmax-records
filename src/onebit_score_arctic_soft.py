@@ -6,9 +6,9 @@ keys and metres are new (Caspian E minor 4/4, Hormuz D Dorian 6/8, Khuzestan A m
 
     north    D minor in four-four, a slow walk: low setar on the first and fifth eighth, santur on the off-beats.
     vapour   G major in twelve-eight: low setar on each bar's first and seventh eighth, santur in the groups of three.
-    The melody follows the story: a question at the hook, a rise for the two fuels, a climb while the Arctic's bar
-    grows, a long climb while the models' dots cross the line, a settling for the paper, a warm resolution for the
-    call; one open chord at the end.
+    The melody follows the story: a question at the hook, a walk with the jet's waves, a climb while the two belts
+    show their warming, a rise for the paper's result, a settling for its limit, a warm resolution for the call; one
+    open chord at the end.
 
 The bars are counted from the film's clock (outputs/onebit/arctic/film.json), so a change of words or cues needs no
 change here.
@@ -45,15 +45,15 @@ soft.CHORDS.update(Dm=(50, (57, 62, 65, 69)), Gm=(43, (55, 58, 62, 67)), F=(41, 
 TUNES = dict(
     north=dict(steps=8, low=(0, 4), comp=((1, 1, 0.20), (3, 2, 0.24), (5, 1, 0.20), (7, 3, 0.22)), beats=(0, 2, 4, 6),
                pace=(2.0, 2.8), bar=2.4, scale=(65, 67, 69, 70, 72, 74, 76, 77, 79, 81),
-               walk=dict(hook=(("Dm", "Bb", "A7"), (72, 76)), fuels=(("Dm", "Gm", "Bb", "C"), (69, 77)),
-                         warm=(("F", "C", "Dm", "Bb", "Gm", "A7"), (69, 81)), line=(("Dm", "Bb", "F", "C", "Gm", "Dm", "Bb", "A7"), (67, 81)),
-                         paper=(("Bb", "F", "Gm", "A7"), (77, 70))),
+               walk=dict(hook=(("Dm", "Bb", "Gm", "A7"), (72, 77)), waves=(("Dm", "Bb", "C"), (70, 76)),
+                         warm=(("F", "C", "Dm", "Bb", "Gm", "A7"), (69, 81)), paper=(("Dm", "Bb", "F", "C", "A7"), (72, 81)),
+                         limit=(("Bb", "F", "Gm", "A7"), (77, 70))),
                last=("call", ("Bb", "F", "Dm"), 2.3, (72, 77)), end=(38, 45, 50, 57, 62, 65)),
     vapour=dict(steps=12, low=(0, 6), comp=((1, 1, 0.19), (2, 2, 0.21), (4, 1, 0.19), (5, 3, 0.21), (7, 1, 0.19), (8, 2, 0.21), (10, 1, 0.19), (11, 3, 0.21)),
                 beats=(0, 3, 6, 9), pace=(2.0, 3.8), bar=2.9, scale=(64, 66, 67, 69, 71, 72, 74, 76, 78, 79),
-                walk=dict(hook=(("Em", "C", "D"), (71, 74)), fuels=(("G", "Em", "C", "D"), (67, 76)),
-                          warm=(("C", "G", "Am", "D", "Em", "D"), (67, 79)), line=(("Em", "C", "G", "D", "Am", "Em", "C", "D"), (66, 79)),
-                          paper=(("C", "G", "Am", "D"), (76, 69))),
+                walk=dict(hook=(("Em", "C", "D"), (71, 76)), waves=(("G", "Em", "D"), (69, 74)),
+                          warm=(("C", "G", "Am", "D", "Em", "D"), (67, 79)), paper=(("Em", "C", "G", "D"), (71, 79)),
+                          limit=(("C", "G", "Am", "D"), (76, 69))),
                 last=("call", ("C", "G", "G"), 2.3, (71, 76)), end=(43, 50, 55, 59, 62, 67)),
 )
 

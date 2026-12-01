@@ -8,6 +8,8 @@ Everything lands in data/arctic (gitignored):
     day_20261107.jpg     NOAA-21 VIIRS corrected reflectance, true colour, 7 Nov 2026 (16 Aban 1405), the whole Earth,
                          20 px a degree (NASA GIBS; no picture north of about 63 N: the November sun stands too low)
     near_20261107.jpg    the same picture over 20-90 E, 10-62 N at 60 px a degree (the rain system over Iran)
+    close_20261107.jpg   the same picture over 38-64 E, 23-43 N at 240 px a degree (about 460 m a pixel), for the low
+                         flight over the rain system in the film's first seconds
     ice_20261107.png     sea-ice concentration of the same day, 40-90 N, 10 px a degree, in the layer's own colours
                          (GHRSST Level 4 MUR analysis, served by NASA GIBS; transparent where there is no ice)
     era5_uv250_20261107T0900.nc   ERA5 reanalysis, wind at 250 hPa, 7 Nov 2026 09 UTC, 0.5 degree (Copernicus CDS; a
@@ -35,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "arctic"
 DAY = "2026-11-07"
 NEAR = (20.0, 90.0, 10.0, 62.0)                                          # lon0, lon1, lat0, lat1
+CLOSE = (38.0, 64.0, 23.0, 43.0)
 WMS = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0"
        "&LAYERS={layer}&STYLES=&CRS=EPSG:4326&FORMAT={fmt}&BBOX={s},{w},{n},{e}&WIDTH={wd}&HEIGHT={ht}{time}")
 VIIRS = "VIIRS_NOAA21_CorrectedReflectance_TrueColor"
@@ -66,10 +69,10 @@ def gibs(layer: str, box: tuple, pxd: int, day: str | None, tile: int = 60, clea
     return out
 
 
-def picture(name: str, layer: str, box: tuple, pxd: int, day: str | None, clear: bool = False) -> Path:
+def picture(name: str, layer: str, box: tuple, pxd: int, day: str | None, clear: bool = False, tile: int = 60) -> Path:
     path = DATA / name
     if not path.exists():
-        im = gibs(layer, box, pxd, day, clear=clear)
+        im = gibs(layer, box, pxd, day, tile=tile, clear=clear)
         im.save(path) if clear else im.save(path, quality=92)
         print("saved", path)
     return path
@@ -120,6 +123,7 @@ def main() -> None:
     picture("world.jpg", MARBLE, (-180.0, 180.0, -90.0, 90.0), 20, None)
     picture("day_20261107.jpg", VIIRS, (-180.0, 180.0, -90.0, 90.0), 20, DAY)
     picture("near_20261107.jpg", VIIRS, NEAR, 60, DAY)
+    picture("close_20261107.jpg", VIIRS, CLOSE, 240, DAY, tile=5)
     picture("ice_20261107.png", ICE, (-180.0, 180.0, 40.0, 90.0), 10, DAY, clear=True)
     era5()
     fetch("https://data.giss.nasa.gov/gistemp/tabledata_v4/ZonAnn.Ts+dSST.csv", "ZonAnn.Ts+dSST.csv")
