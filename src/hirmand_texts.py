@@ -56,10 +56,11 @@ def scenes(F: dict) -> list:
     assert 2150 <= H[2020] <= 2250 and Gs[2020] < 1, (H[2020], Gs[2020])       # 1399: «حدودِ ۲٬۲۰۰»; Gowd-e Zereh dry
     assert all(Gs[y] < 1 for y in range(2013, 2022)), Gs                      # «از ۱۳۹۲ تا ۱۴۰۰ … آبِ بازِ چشمگیر نداشت»
     assert Gs[2024] > H[2024] and Gs[2025] > H[2025], (Gs, H)                 # «۱۴۰۳ و ۱۴۰۴: گودِ زره بیشتر از هامون»
-    assert H[2025] < 10 and 250 <= Gs[2025] <= 350 and Gm[2025] <= 360, (H[2025], Gs[2025], Gm[2025])   # «تقریباً خشک … حدودِ ۳۰۰»
+    assert H[2025] < 10 and 270 <= Gs[2025] <= 285 and 345 <= Gm[2025] <= 355, (H[2025], Gs[2025], Gm[2025])   # «تقریباً خشک … ۲۸۰ تا ۳۵۰»
+    assert H[2021] < 10, H[2021]                                              # «افت از بهارِ ۱۴۰۰ شروع شد، وقتی هامون هم خشک بود»
     cn_old = [S["cn"][y] for y in range(2014, 2021) if y in S["cn"]]
     cn_low = [S["cn"][y] for y in (2023, 2024, 2025)]
-    assert 110 <= st.median(cn_old) <= 130 and all(20 <= v <= 30 for v in cn_low) and 36 <= S["cn"][2026] <= 45, (cn_old, cn_low, S["cn"][2026])
+    assert 110 <= min(cn_old) and max(cn_old) <= 130 and all(20 <= v <= 30 for v in cn_low) and 36 <= S["cn"][2026] <= 45, (cn_old, cn_low, S["cn"][2026])
     pw, pg, pc = F["terrains"]["sistan"]["pics"], F["terrains"]["gowd"]["pics"], F["terrains"]["chahnimeh"]["pics"]
     chart = dict(at=1.6, years=[fa(y - 621) for y in yrs], ham=[round(v, 1) for v in ham], gowd=[round(v, 1) for v in gowd],
                  ham_name="هامون", gowd_name="گودِ زره", title="آبِ بازِ بهار (کیلومترِ مربع)")
@@ -68,38 +69,40 @@ def scenes(F: dict) -> list:
              small="بهارِ ۱۴۰۵، از ماهواره // گودِ زره: پایین‌ترین بخشِ هامون‌ها، آن سوی مرز", small_at=[1.4, 3.0],
              date=fa_date(pw["b"]["date"]), pins=["hamoun", "gowd"],
              sources="Landsat 8, 9 (USGS, via Microsoft Planetary Computer) · AAN 2023"),
-        dict(key="answer", length=9.0, title="جواب: تقریباً {هم‌اندازه}",
+        dict(key="answer", length=9.0, title="جواب: سطحِ آبِ هر دو // تقریباً {هم‌اندازه}",
              bars=dict(at=0.8, title="آبِ بازِ بهارِ ۱۴۰۵ (کیلومترِ مربع)",
                        items=[dict(name="هامون", v=round(H[2026]), label="حدودِ ۵۷۰", colour="#2F6E99"),
                               dict(name="گودِ زره", v=round((Gs[2026] + Gm[2026]) / 2), label="۵۴۰ تا ۶۲۰", colour="#A03129")]),
-             small="هامون: حدودِ ۲۲۰ از آن در خاکِ ایران // گودِ زره: همه در افغانستان", small_at=[3.0, 4.6],
+             small="هامون: بیشترش در افغانستان، حدودِ ۲۲۰ در خاکِ ایران // گودِ زره: همه در افغانستان", small_at=[3.0, 4.6],
              sources="Landsat (USGS) · the Hamoun reels' measure"),
-        dict(key="before", length=11.0, title="۱۳۹۹: هامون {پر}، // گودِ زره خشک",
-             small="هامون: حدودِ ۲٬۲۰۰ کیلومترِ مربع آبِ باز // ۱۳۹۲ تا ۱۴۰۰: گودِ زره هیچ بهاری آبِ چشمگیر نداشت",
-             small_at=[1.6, 3.6], dates=[fa_date(pw["a"]["date"]), fa_date(pw["b"]["date"])], flip=[7.0, 8.2],
+        dict(key="before", length=11.0, title="۱۳۹۹: هامون {پرآب}، // گودِ زره تقریباً خشک",
+             small="هامون: حدودِ ۲٬۲۰۰ کیلومترِ مربع آبِ باز // ۱۳۹۲ تا ۱۴۰۰: گودِ زره هیچ بهاری آبِ چشمگیر نداشت // "
+                   "راهِ طبیعی از هامون، شله، فقط در سیلاب‌های خیلی بزرگ آب می‌برد (AAN)",
+             small_at=[1.6, 3.6, 5.8], date=fa_date(pw["a"]["date"]),
              pins=["hamoun", "gowd"], sources="Landsat 8 (USGS)"),
         dict(key="chart", length=10.0, title="۱۳۹۲ تا ۱۴۰۵: // آبِ بازِ {بهار}",
-             chart=chart, small="۱۴۰۳ و ۱۴۰۴: گودِ زره بیشتر از هامون // ۱۴۰۴: هامون تقریباً خشک، گودِ زره حدودِ ۳۰۰", small_at=[4.2, 5.8],
+             chart=chart, small="۱۴۰۳ و ۱۴۰۴: گودِ زره بیشتر از هامون // ۱۴۰۴: هامون تقریباً خشک؛ گودِ زره ۲۸۰ تا ۳۵۰، بیشترش مانده از ۱۴۰۳", small_at=[4.2, 5.8],
              sources="Landsat (USGS); Gowd-e Zereh: stricter water test, damp salt not counted"),
         dict(key="route", length=13.5, title="از ۱۴۰۰، سیلابِ {کمال‌خان} // به جنوب هم رفت",
-             small="سدِ کمال‌خان، افغانستان، ۱۴۰۰ // از آن پس ۴ بار، هم‌زمان با سیلاب در کمال‌خان، گودِ زره پر شد",
-             small_at=[1.4, 3.4], dates=[fa_date(pg["a"]["date"]), fa_date(pg["b"]["date"])], flip=[6.6, 8.0],
+             small="سدِ کمال‌خان، افغانستان، ۱۴۰۰ // از آن پس ۴ بار، با سیلاب در کمال‌خان، // مسیرِ جنوبی پرآب شد و آب در گودِ زره بالا آمد",
+             small_at=[1.4, 3.4, 3.4], dates=[fa_date(pg["a"]["date"]), fa_date(pg["b"]["date"])], flip=[6.6, 8.0],
              chips=[dict(text="خطِ طلایی: مسیرِ جنوبی، از نقشه‌ی الکیس", at=5.0, slot=0)],
              pins=["kamalkhan", "gowd"], route=4.6,
              sources="Landsat (USGS) · route: Alcis 2022 · dam: Anadolu, 24 Mar 2021"),
         dict(key="readings", length=15.0, title="یک مسیر، {دو روایت}",
-             small="الکیس (بریتانیا) و تهران: کانالی تازه که آب را از مسیرِ ایران دور می‌کند // "
-                   "افغانستان (به نقلِ AAN): سرریزِ سد به «خشک‌رود»، مسیرِ قدیمیِ رود، برای احیای تالاب // "
+             small="الکیس (بریتانیا، ۱۴۰۱): کانالی تازه که ایران را دور می‌زند // "
+                   "به نقلِ AAN (۱۴۰۲)، تهران: «کانالِ مصنوعی» // افغانستان: «سرریزِ اضافیِ سد، برای احیای گودِ زره» // "
                    "ماهواره مساحت را می‌بیند؛ نه حجم را، نه نیّت را",
-             small_at=[1.2, 4.6, 8.4], date=fa_date(pg["b"]["date"]), route=0.0,
+             small_at=[1.2, 4.2, 5.8, 8.6], date=fa_date(pg["b"]["date"]), route=0.0,
              sources="Alcis StoryMap 2022 (1401) · Afghanistan Analysts Network, Nov 2023 (1402)"),
         dict(key="chahnimeh", length=13.0, title="سمتِ ایران: // {چاه‌نیمه‌ها}",
-             small="مخزن‌های ایران برای آبِ سیستان (۱۳۶۲ و ۱۳۸۷) // "
-                   "آبِ باز در بهار: حدودِ ۱۲۰ کیلومترِ مربع تا ۱۳۹۹ // حدودِ ۲۵ در ۱۴۰۲ تا ۱۴۰۴؛ حدودِ ۴۰ در ۱۴۰۵",
-             small_at=[1.4, 3.8, 5.4], dates=[fa_date(pc["a"]["date"]), fa_date(pc["b"]["date"])], flip=[4.2, 5.6],
+             small="مخزن‌هایی که آبِ رودِ سیستان را برمی‌دارند (۱۳۶۲ و ۱۳۸۷) // "
+                   "آبِ باز در بهار: ۱۱۰ تا ۱۳۰ کیلومترِ مربع تا ۱۳۹۹ // ۱۴۰۲ تا ۱۴۰۴ حدودِ ۲۵؛ ۱۴۰۵ حدودِ ۴۰ // "
+                   "افت از بهارِ ۱۴۰۰ شروع شد، وقتی هامون هم خشک بود",
+             small_at=[1.4, 3.6, 3.6, 6.0], dates=[fa_date(pc["a"]["date"]), fa_date(pc["b"]["date"])], flip=[4.2, 5.6],
              pins=["chahnimeh"], sources="Landsat (USGS) · Akbari et al. 2022, J. Great Lakes Res."),
-        dict(key="end", length=9.5, title="گودِ زره شوره‌زاری کم‌عمق است: // {مساحت}، نه حجم",
-             small="۱۴۰۳ بارانِ محلی هم کمک کرد // سؤالِ بعدی‌تان درباره‌ی هامون چیست؟ در کامنت بنویسید", small_at=[2.6, 4.4],
+        dict(key="end", length=9.5, title="امسال: تقریباً {هم‌اندازه}؛ // تا ۱۴۰۰، گودِ زره تقریباً خشک بود",
+             small="در ۱۴۰۳ بارانِ محلی هم سهم داشت // سؤالِ بعدی‌تان درباره‌ی هامون چیست؟ در کامنت بنویسید", small_at=[2.6, 4.4],
              sources=""),
     ]
 

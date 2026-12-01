@@ -38,7 +38,8 @@ SHOTS = dict(
     # from the south, looking north: Gowd-e Zereh near the bottom of the frame, the Hamoun higher, under the text column
     hook=dict(**WIDE, mix=(1.0,), cam=[[0, 61.75, 30.78, 520, 180, 72, 40], [8.0, 61.75, 30.78, 500, 184, 72, 40]]),
     answer=dict(**WIDE, mix=(1.0,), cam=[[0, 61.75, 30.78, 500, 184, 72, 40], [9.0, 61.75, 30.78, 490, 188, 72, 40]]),
-    before=dict(**WIDE, mix=("flip",), cam=[[0, 61.75, 30.78, 520, 176, 72, 40], [11.0, 61.75, 30.78, 500, 180, 72, 40]]),
+    before=dict(**WIDE, mix=(0.0,),        # 1399 only: the title names 1399 (audit round 1)
+                cam=[[0, 61.75, 30.78, 520, 176, 72, 40], [11.0, 61.75, 30.78, 500, 180, 72, 40]]),
     chart=dict(**WIDE, mix=(1.0,), cam=[[0, 61.75, 30.78, 500, 180, 72, 40], [10.0, 61.75, 30.78, 520, 176, 72, 40]]),
     route=dict(**CLOSE, mix=("flip",), route=True,
                cam=[[0, 62.03, 30.235, 168, 180, 64, 40], [13.5, 62.03, 30.235, 158, 184, 65, 40]]),

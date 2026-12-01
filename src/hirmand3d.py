@@ -5,8 +5,8 @@ draws, and outputs/onebit/hirmand/film.json. Story and title A approved by the o
     sistan     the Hamoun to Gowd-e Zereh, GMT @earth_relief_15s (~450 m); Landsat true colour of spring 1399 (13 May 2020:
                the Hamoun near its largest of the decade, Gowd-e Zereh dry) and spring 1405 (6 May 2026), path 157 with the
                nearest path-156 overpass filling the east; one 2-98 % stretch for both
-    gowd       Gowd-e Zereh and Kamal Khan, @earth_relief_03s (~90 m); Landsat of 14 Apr 2024 and 8 May 2024 (before and
-               after the 1403 fill); Alcis's line of the southern route from Kamal Khan (feas_hirmand/src/alcis)
+    gowd       Gowd-e Zereh and Kamal Khan, @earth_relief_03s (~90 m); Landsat of 4 Apr 2026 and 28 Apr 2026 (before and
+               after the 1405 rise: the clean case, little local rain; audit round 1); Alcis's line of the southern route from Kamal Khan (feas_hirmand/src/alcis)
     chahnimeh  Iran's four reservoirs, 03s; Landsat of spring 1398 (27 May 2019) and spring 1404 (19 May 2025)
     outer      the two-coasts reel's horizon (outputs/onebit/coasts, linked); all heights on its base (-28 m)
 
@@ -37,7 +37,7 @@ ALCIS = Path.home() / "Documents/instagram_research/feasibility/feas_hirmand/src
 # pack: box (W, S, E, N), relief resolution, picture grid (deg), the two dates (path 157; path 156 fills the rest)
 PACKS = dict(
     sistan=((60.55, 28.80, 62.95, 32.10), "15s", 0.0006, ("2020-05-13", "2026-05-06")),
-    gowd=((61.15, 29.45, 62.65, 30.72), "03s", 0.0003, ("2024-04-14", "2024-05-08")),
+    gowd=((61.15, 29.45, 62.65, 30.72), "03s", 0.0003, ("2026-04-04", "2026-04-28")),
     chahnimeh=((61.25, 30.55, 62.05, 31.05), "03s", 0.0003, ("2019-05-27", "2025-05-19")),   # clear Landsat 8/9 path-157 passes
 )
 
