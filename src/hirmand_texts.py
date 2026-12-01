@@ -66,8 +66,8 @@ def scenes(F: dict) -> list:
                  ham_name="هامون", gowd_name="گودِ زره", title="آبِ بازِ بهار (کیلومترِ مربع)")
     return [
         dict(key="hook", length=8.0, title="امسال هامون بیشتر آب داشت // یا {گودِ زره}؟",
-             small="بهارِ ۱۴۰۵، از ماهواره // گودِ زره: پایین‌ترین بخشِ هامون‌ها، آن سوی مرز", small_at=[1.4, 3.0],
-             date=fa_date(pw["b"]["date"]), pins=["hamoun", "gowd"],
+             small=fa_date(pw["b"]["date"]) + "، از ماهواره // گودِ زره: پایین‌ترین بخشِ هامون‌ها، آن سوی مرز", small_at=[1.4, 3.0],
+             pins=["hamoun", "gowd"],                    # the date in the first line, no chip: room for the Hamoun's name (audit 2)
              sources="Landsat 8, 9 (USGS, via Microsoft Planetary Computer) · AAN 2023"),
         dict(key="answer", length=9.0, title="جواب: سطحِ آبِ هر دو // تقریباً {هم‌اندازه}",
              bars=dict(at=0.8, title="آبِ بازِ بهارِ ۱۴۰۵ (کیلومترِ مربع)",
@@ -76,10 +76,10 @@ def scenes(F: dict) -> list:
              small="هامون: بیشترش در افغانستان، حدودِ ۲۲۰ در خاکِ ایران // گودِ زره: همه در افغانستان", small_at=[3.0, 4.6],
              sources="Landsat (USGS) · the Hamoun reels' measure"),
         dict(key="before", length=11.0, title="۱۳۹۹: هامون {پرآب}، // گودِ زره تقریباً خشک",
-             small="هامون: حدودِ ۲٬۲۰۰ کیلومترِ مربع آبِ باز // "
+             small=fa_date(pw["a"]["date"]) + ": هامون حدودِ ۲٬۲۰۰ کیلومترِ مربع آبِ باز // "
                    "راهِ طبیعی از هامون، شیله، // فقط در سیلاب‌های خیلی بزرگ آب می‌برد (AAN)",
-             small_at=[1.6, 3.6, 3.6], date=fa_date(pw["a"]["date"]),
-             pins=["hamoun", "gowd"], sources="Landsat 8 (USGS)"),
+             small_at=[1.6, 3.6, 3.6],
+             pins=["hamoun99", "gowd"], sources="Landsat 8 (USGS)"),
         dict(key="chart", length=10.0, title="۱۳۹۲ تا ۱۴۰۵: // آبِ بازِ {بهار}",
              chart=chart, small="۱۴۰۳ و ۱۴۰۴: گودِ زره بیشتر از هامون // ۱۴۰۴: هامون تقریباً خشک؛ گودِ زره ۲۸۰ تا ۳۵۰ // بیشترش آبِ مانده از ۱۴۰۳", small_at=[4.2, 5.8, 5.8],
              sources="Landsat (USGS); Gowd-e Zereh: stricter water test, damp salt not counted"),
@@ -136,6 +136,7 @@ def apply(F: dict) -> dict:
     F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=0.4)
     F["places"] = dict(hamoun=dict(lat=31.25, lon=61.27, name="هامون"), gowd=dict(lat=29.92, lon=62.22, name="گودِ زره"),
                        kamalkhan=dict(lat=30.322, lon=61.873, name="سدِ کمال‌خان"),
+                       hamoun99=dict(lat=31.10, lon=61.30, name="هامون"),                  # on the 1399 water (pic a)
                        gowd2=dict(lat=29.945, lon=62.12, name="گودِ زره"), chahnimeh=dict(lat=30.79, lon=61.63, name="چاه‌نیمه‌ها"))
     return F
 

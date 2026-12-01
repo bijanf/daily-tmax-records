@@ -105,10 +105,11 @@ async function main() {
     const p = pins[k];
     if (!P || !(a > 0)) return;
     const [x, y, front] = P, vis = front && x > 40 && x < 1040 && y > minY && y < 1525;
-    const e = clamp((y - minY) / 40) * clamp((1525 - y) / 40) * clamp((x - 40) / 40) * clamp((1040 - x) / 40);
+    const e = clamp((y - minY) / 12) * clamp((1525 - y) / 40) * clamp((x - 40) / 40) * clamp((1040 - x) / 40);
     css(p.dot, { left: x - 8, top: y - 8, display: vis ? "block" : "none", opacity: a * e });
-    const w = p.chip.offsetWidth || 120, cx = x + 14 + w > 1040 ? x - 14 - w : x + 14;
-    css(p.chip, { left: cx, top: y - 52, display: vis ? "block" : "none", opacity: a * e });
+    // the name above the dot, or below it when the text column leaves no room above (the Hamoun in the hook; audit 2)
+    const w = p.chip.offsetWidth || 120, cx = x + 14 + w > 1040 ? x - 14 - w : x + 14, cy = y - 52 > minY ? y - 52 : y + 12;
+    css(p.chip, { left: cx, top: cy, display: vis ? "block" : "none", opacity: a * e });
   }
   function touch(list) {                  // no two labels may touch (checked on every frame)
     const r = list.filter(e => e.style.display !== "none" && e.textContent).map(e => e.getBoundingClientRect());
@@ -222,7 +223,7 @@ async function main() {
     if (S.chart) blocks.push({ at: S.chart.at, draw: drawChart });
     if (S.gauges) blocks.push({ at: 0.2, draw: drawGauges });
     blocks.sort((a, b) => a.at - b.at).forEach(b => b.draw());
-    (S.pins || []).forEach(k => pin(k, P[k], easeOut(seg(dt, 0.6, 1.0)), below + 60));
+    (S.pins || []).forEach(k => pin(k, P[k], easeOut(seg(dt, 0.6, 1.0)), below + 14));
     src.textContent = S.sources || ""; src.style.display = S.sources ? "block" : "none";
     if (S.sources && src.getBoundingClientRect().left < 40) window.OVERLAP = (window.OVERLAP || 0) + 1;   // off the frame's edge
     return i;
