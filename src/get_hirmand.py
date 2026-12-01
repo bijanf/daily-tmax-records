@@ -1,14 +1,15 @@
 """HIRMAND (hirmand_fa, «آبِ هیرمند کجا می‌رود؟»): the open water of the lower Helmand's water bodies, every clear Landsat 8/9
-pass of 2013-2026 (Collection 2 Level-2, Microsoft Planetary Computer, keyless; the helpers of get_urmia.py), per body:
+pass of 2013-2026 (Collection 2 Level-2, Microsoft Planetary Computer, keyless; the helpers of get_urmia.py), per body
+(an overpass = the rows of one path and date, mosaicked: Gowd-e Zereh lies across two rows):
 
     gowd       Gowd-e Zereh (Afghanistan), the terminal depression: JRC extent piece centred 29.85 N 61.89 E
     chahnimeh  Iran's Chah-nimeh reservoirs near Zabol: the JRC pieces about 30.77-30.82 N, 61.56-61.70 E
-    kamalkhan  the reservoir by 30.52 N 61.83 E (Kamal Khan, to be confirmed against the literature's coordinates)
+    kamalkhan  Kamal Khan's reservoir (the dam at 30.322 N 61.873 E; the box 61.74-62.02 E, 30.22-30.36 N, filled from 2021)
 The Hamoun's late-spring series is the reviewed one of the Hamoun reels (data/hamoun/area_spring.csv).
 
 A body's footprint: JRC Global Surface Water's extent of any water 1984-2021 (Pekel et al. 2016) on ~30 m, the piece(s)
-named above, grown by 300 m (a reservoir filled after 2021 may reach past the 1984-2021 extent). Per scene (each WRS
-path/row separately, no mosaics): the footprint's clear share (QA bits 1-4 off) must be >= 0.9; open water = MNDWI > 0
+named above, grown by 300 m (a reservoir filled after 2021 may reach past the 1984-2021 extent). Per overpass: the
+footprint's clear share (QA bits 1-4 off) must be >= 0.9; open water = MNDWI > 0
 (variants -0.1, +0.1, and with NIR < 0.15) inside the footprint; area in km2. Per year: the late-spring value (median of
 the passes of 1 May - 15 June, the Hamoun series' window) and the year's maximum.
 
@@ -44,9 +45,13 @@ JRC = "/vsicurl/https://storage.googleapis.com/global-surface-water/downloads202
 BODIES = dict(
     gowd=((61.25, 29.60, 62.56, 30.15), [(29.846, 61.887)]),
     chahnimeh=((61.50, 30.72, 61.76, 30.87), [(30.780, 61.567), (30.819, 61.702), (30.777, 61.659), (30.766, 61.696)]),
-    kamalkhan=((61.76, 30.42, 61.90, 30.62), [(30.515, 61.827)]),
+    # the dam at 30.322 N 61.873 E (OpenStreetMap; feas_hirmand/literature.md), the reservoir's two basins about
+    # 30.25-30.33 N, 61.77-61.99 E (Alcis 2022 polygons); filled from 2021, so not in JRC's 1984-2021 extent: the
+    # footprint is the whole box (desert around; the Helmand's channel inside it counts too)
+    kamalkhan=((61.74, 30.22, 62.02, 30.36), "box"),
 )
 YEARS = range(2013, 2027)
+PAIRED = {"gowd"}                                      # bodies wider than one path: two paths' overpasses <= 8 days apart
 
 
 def footprint(name: str) -> tuple:
@@ -68,6 +73,8 @@ def footprint(name: str) -> tuple:
         dst = np.zeros((ny, nx), np.float32)
         reproject(a, dst, src_transform=st, src_crs=WGS, dst_transform=T, dst_crs=WGS, resampling=Resampling.max)
         out = np.maximum(out, (dst > 0).astype(np.uint8))
+    if seeds == "box":
+        return np.ones((ny, nx), bool), T, (ny, nx)
     lab, _ = ndimage.label(out)
     keep = np.zeros_like(out, bool)
     for la, lo_ in seeds:
@@ -86,7 +93,7 @@ def search(box, year: int) -> list:
     return [f for f in feats if f["id"][:4] in ("LC08", "LC09") and (f["properties"].get("eo:cloud_cover") or 0) <= 60]
 
 
-def measure(feat, box, T, shape, fp) -> dict | None:
+def read_scene(feat, box, T, shape):
     a = feat["assets"]
     W, S, E, N = box
     for attempt in range(3):
@@ -112,23 +119,42 @@ def measure(feat, box, T, shape, fp) -> dict | None:
             qi = np.where(np.isfinite(qg), qg, 1).astype(np.uint16)
             r = {k: to_grid(np.where(v == 0, np.nan, v * SCALE + OFFSET)) for k, v in dn.items()}
             clear = ((qi & 1) == 0) & ((qi & 0b11110) == 0) & np.isfinite(r["green"]) & np.isfinite(r["swir16"])
-            share = float(clear[fp].mean())
-            if share < 0.9:
-                return dict(id=feat["id"], date=feat["properties"]["datetime"][:10], clear=round(share, 3))
-            with np.errstate(all="ignore"):
-                mndwi = (r["green"] - r["swir16"]) / (r["green"] + r["swir16"])
-            lat = N - (np.arange(shape[0]) + 0.5) * G
-            px = (G * 110.574) * (G * 111.32 * np.cos(np.radians(lat)))[:, None] * np.ones((1, shape[1]))
-            out = dict(id=feat["id"], date=feat["properties"]["datetime"][:10], clear=round(share, 3))
-            for k, cond in (("base", mndwi > 0), ("m", mndwi > -0.1), ("p", mndwi > 0.1), ("nir", (mndwi > 0) & (r["nir08"] < 0.15))):
-                w = cond & clear & fp
-                out["km2_" + k] = round(float((px * w).sum() / clear[fp].mean()), 2)   # scaled to the whole footprint
-            return out
+            return clear, r
         except Exception as ex:                       # network hiccups
             err = repr(ex)[:160]
             time.sleep(6 * (attempt + 1))
     print("  failed", feat["id"], err, flush=True)
     return None
+
+
+def measure(group, box, T, shape, fp) -> dict | None:
+    """One overpass: its rows (same path, same date) mosaicked (the first row with a clear pixel wins), then the
+    footprint's clear share and its open water."""
+    W, S, E, N = box
+    clear = np.zeros(shape, bool)
+    r = {k: np.full(shape, np.nan, np.float32) for k in ("green", "nir08", "swir16")}
+    for feat in group:
+        got = read_scene(feat, box, T, shape)
+        if got is None:
+            continue
+        c, rr = got
+        take = c & ~clear
+        for k in r:
+            r[k][take] = rr[k][take]
+        clear |= c
+    ids = "+".join(f["id"] for f in group)
+    share = float(clear[fp].mean())
+    out = dict(id=ids, date=group[0]["properties"]["datetime"][:10], clear=round(share, 3))
+    if share < 0.9:
+        return out
+    with np.errstate(all="ignore"):
+        mndwi = (r["green"] - r["swir16"]) / (r["green"] + r["swir16"])
+    lat = N - (np.arange(shape[0]) + 0.5) * G
+    px = (G * 110.574) * (G * 111.32 * np.cos(np.radians(lat)))[:, None] * np.ones((1, shape[1]))
+    for k, cond in (("base", mndwi > 0), ("m", mndwi > -0.1), ("p", mndwi > 0.1), ("nir", (mndwi > 0) & (r["nir08"] < 0.15))):
+        w = cond & clear & fp
+        out["km2_" + k] = round(float((px * w).sum() / share), 2)          # scaled to the whole footprint
+    return out
 
 
 def main() -> None:
@@ -143,8 +169,23 @@ def main() -> None:
         print(f"== {name}: footprint {float((px * fp).sum()):.1f} km2", flush=True)
         for y in YEARS:
             feats = search(box, y)
-            with ThreadPoolExecutor(4) as ex:
-                got = [g for g in ex.map(lambda f: measure(f, box, T, shape, fp), feats) if g]
+            groups = {}
+            for f in feats:                               # the rows of one overpass: same path, same date
+                groups.setdefault((f["id"][10:13], f["properties"]["datetime"][:10]), []).append(f)
+            if name in PAIRED:                            # Gowd-e Zereh: path 157 sees ~70 %, 156 ~60 %: each 157 overpass
+                import datetime as dt                     # with the nearest 156 one within 8 days, 157 first
+                d = lambda k: dt.date.fromisoformat(k[1])                                             # noqa: E731
+                k156 = [k for k in groups if k[0] == "156"]
+                paired = {}
+                for k in groups:
+                    if k[0] != "157" or not k156:
+                        continue
+                    near = min(k156, key=lambda j: abs((d(j) - d(k)).days))
+                    if abs((d(near) - d(k)).days) <= 8:
+                        paired[k] = groups[k] + groups[near]
+                groups = paired
+            with ThreadPoolExecutor(3) as ex:
+                got = [g for g in ex.map(lambda gr: measure(gr, box, T, shape, fp), groups.values()) if g]
             ok = [g for g in got if "km2_base" in g]
             for g in got:
                 rows.append(dict(body=name, **g))
@@ -152,6 +193,10 @@ def main() -> None:
             print(f"  {y}: {len(feats)} scenes, {len(ok)} clear; late spring median "
                   f"{np.median(spring) if spring else float('nan'):.1f} km2 ({len(spring)}), year max {max([g['km2_base'] for g in ok], default=float('nan')):.1f}", flush=True)
     keys = ["body", "id", "date", "clear", "km2_base", "km2_m", "km2_p", "km2_nir"]
+    old = []
+    if (OUT / "passes.csv").exists():                 # keep the other bodies' rows when only some are run
+        old = [r for r in csv.DictReader(open(OUT / "passes.csv")) if r["body"] not in names]
+    rows = old + rows
     with open(OUT / "passes.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=keys)
         w.writeheader()
