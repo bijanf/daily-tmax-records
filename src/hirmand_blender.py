@@ -136,9 +136,18 @@ def main():
     ap.add_argument("--shot", choices=list(SHOTS), required=True)
     ap.add_argument("--still", type=float, nargs="*")
     ap.add_argument("--samples", type=int, default=24)
+    ap.add_argument("--pins", action="store_true", help="only re-project the labels of every frame (no render)")
     a = ap.parse_known_args(argv)[0]
     sc, cam, ter, fx = build(a.shot, a.samples)
     fx["cam"] = cam
+    if a.pins:                                       # the places changed, the pictures did not (audit round 2)
+        n = round(scene_of(a.shot)["length"] * FPS)
+        out = BUILD / "frames" / a.shot
+        for k in range(n):
+            state(a.shot, k / FPS, fx)
+            (out / f"{k:05d}.json").write_text(json.dumps(pins(fx)))
+        print(f"PINS {a.shot} {n}", flush=True)
+        return
     if not a.still:
         n = round(scene_of(a.shot)["length"] * FPS)
         out = BUILD / "frames" / a.shot

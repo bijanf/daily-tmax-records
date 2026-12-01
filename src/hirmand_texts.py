@@ -57,7 +57,7 @@ def scenes(F: dict) -> list:
     assert all(Gs[y] < 1 for y in range(2013, 2022)), Gs                      # «از ۱۳۹۲ تا ۱۴۰۰ … آبِ بازِ چشمگیر نداشت»
     assert Gs[2024] > H[2024] and Gs[2025] > H[2025], (Gs, H)                 # «۱۴۰۳ و ۱۴۰۴: گودِ زره بیشتر از هامون»
     assert H[2025] < 10 and 270 <= Gs[2025] <= 285 and 345 <= Gm[2025] <= 355, (H[2025], Gs[2025], Gm[2025])   # «تقریباً خشک … ۲۸۰ تا ۳۵۰»
-    assert H[2021] < 10, H[2021]                                              # «افت از بهارِ ۱۴۰۰ شروع شد، وقتی هامون هم خشک بود»
+    assert H[2021] < 10 and S["cn"][2021] < 90, (H[2021], S["cn"].get(2021))    # 1400 spring: Chah-nimeh 84, before the canal's first water (Dey 1400)                                              # «افت از بهارِ ۱۴۰۰ شروع شد، وقتی هامون هم خشک بود»
     cn_old = [S["cn"][y] for y in range(2014, 2021) if y in S["cn"]]
     cn_low = [S["cn"][y] for y in (2023, 2024, 2025)]
     assert 110 <= min(cn_old) and max(cn_old) <= 130 and all(20 <= v <= 30 for v in cn_low) and 36 <= S["cn"][2026] <= 45, (cn_old, cn_low, S["cn"][2026])
@@ -76,32 +76,32 @@ def scenes(F: dict) -> list:
              small="هامون: بیشترش در افغانستان، حدودِ ۲۲۰ در خاکِ ایران // گودِ زره: همه در افغانستان", small_at=[3.0, 4.6],
              sources="Landsat (USGS) · the Hamoun reels' measure"),
         dict(key="before", length=11.0, title="۱۳۹۹: هامون {پرآب}، // گودِ زره تقریباً خشک",
-             small="هامون: حدودِ ۲٬۲۰۰ کیلومترِ مربع آبِ باز // ۱۳۹۲ تا ۱۴۰۰: گودِ زره هیچ بهاری آبِ چشمگیر نداشت // "
-                   "راهِ طبیعی از هامون، شله، // فقط در سیلاب‌های خیلی بزرگ آب می‌برد (AAN)",
-             small_at=[1.6, 3.6, 5.8, 5.8], date=fa_date(pw["a"]["date"]),
+             small="هامون: حدودِ ۲٬۲۰۰ کیلومترِ مربع آبِ باز // "
+                   "راهِ طبیعی از هامون، شیله، // فقط در سیلاب‌های خیلی بزرگ آب می‌برد (AAN)",
+             small_at=[1.6, 3.6, 3.6], date=fa_date(pw["a"]["date"]),
              pins=["hamoun", "gowd"], sources="Landsat 8 (USGS)"),
         dict(key="chart", length=10.0, title="۱۳۹۲ تا ۱۴۰۵: // آبِ بازِ {بهار}",
              chart=chart, small="۱۴۰۳ و ۱۴۰۴: گودِ زره بیشتر از هامون // ۱۴۰۴: هامون تقریباً خشک؛ گودِ زره ۲۸۰ تا ۳۵۰ // بیشترش آبِ مانده از ۱۴۰۳", small_at=[4.2, 5.8, 5.8],
              sources="Landsat (USGS); Gowd-e Zereh: stricter water test, damp salt not counted"),
         dict(key="route", length=13.5, title="از ۱۴۰۰، سیلابِ {کمال‌خان} // به جنوب هم رفت",
-             small="سدِ کمال‌خان، افغانستان، ۱۴۰۰ // از آن پس ۴ بار، با سیلاب در کمال‌خان، // مسیرِ جنوبی پرآب شد و آب در گودِ زره بالا آمد",
+             small="سدِ کمال‌خان، افغانستان، ۱۴۰۰ // از آن پس ۴ بارِ بزرگ، با سیلاب در کمال‌خان، // مسیرِ جنوبی آب گرفت و آبِ گودِ زره پهن‌تر شد",
              small_at=[1.4, 3.4, 3.4], dates=[fa_date(pg["a"]["date"]), fa_date(pg["b"]["date"])], flip=[6.6, 8.0],
              chips=[dict(text="خطِ طلایی: مسیرِ جنوبی، از نقشه‌ی الکیس", at=5.0, slot=0)],
-             pins=["kamalkhan", "gowd"], route=4.6,
+             pins=["gowd2"], route=4.6,
              sources="Landsat (USGS) · route: Alcis 2022 · dam: Anadolu, 24 Mar 2021"),
         dict(key="readings", length=15.0, title="یک مسیر، {دو روایت}",
              small="الکیس (بریتانیا، ۱۴۰۱): کانالی تازه که ایران را دور می‌زند // "
-                   "به نقلِ AAN (۱۴۰۲)، تهران: «کانالِ مصنوعی» // افغانستان: «سرریزِ اضافیِ سد، برای احیای گودِ زره» // "
+                   "به نقلِ AAN (۱۴۰۲)، تهران: «کانالِ مصنوعی»؛ // و افغانستان: سرریزِ اضافیِ سد، برای احیای گودِ زره // "
                    "ماهواره مساحت را می‌بیند؛ نه حجم را، نه نیّت را",
-             small_at=[1.2, 4.2, 5.8, 8.6], date=fa_date(pg["b"]["date"]), route=0.0,
+             small_at=[1.2, 4.2, 5.8, 8.6], date=fa_date(pg["b"]["date"]), route=0.0, pins=["gowd2"],
              sources="Alcis StoryMap 2022 (1401) · Afghanistan Analysts Network, Nov 2023 (1402)"),
         dict(key="chahnimeh", length=13.0, title="سمتِ ایران: // {چاه‌نیمه‌ها}",
              small="مخزن‌هایی که آبِ رودِ سیستان را برمی‌دارند (۱۳۶۲ و ۱۳۸۷) // "
-                   "آبِ باز در بهار: ۱۱۰ تا ۱۳۰ کیلومترِ مربع تا ۱۳۹۹ // ۱۴۰۲ تا ۱۴۰۴ حدودِ ۲۵؛ ۱۴۰۵ حدودِ ۴۰ // "
-                   "افت از بهارِ ۱۴۰۰ شروع شد، وقتی هامون هم خشک بود",
-             small_at=[1.4, 3.6, 3.6, 6.0], dates=[fa_date(pc["a"]["date"]), fa_date(pc["b"]["date"])], flip=[4.2, 5.6],
+                   "بهارهای سنجیده‌ی ۱۳۹۳ تا ۱۳۹۹: ۱۱۰ تا ۱۳۰ کیلومترِ مربع آبِ باز // ۱۴۰۲ تا ۱۴۰۴ حدودِ ۲۵؛ ۱۴۰۵ حدودِ ۴۰ // "
+                   "افت از بهارِ ۱۴۰۰، پیش از نخستین آب در مسیرِ جنوبی؛ // هامون هم تقریباً خشک بود",
+             small_at=[1.4, 3.6, 3.6, 6.0, 6.0], dates=[fa_date(pc["a"]["date"]), fa_date(pc["b"]["date"])], flip=[4.2, 5.6],
              pins=["chahnimeh"], sources="Landsat (USGS) · Akbari et al. 2022, J. Great Lakes Res."),
-        dict(key="end", length=9.5, title="امسال: تقریباً {هم‌اندازه}؛ // تا ۱۴۰۰، گودِ زره تقریباً خشک بود",
+        dict(key="end", length=9.5, title="امسال: تقریباً {هم‌اندازه}؛ // ۱۳۹۲ تا ۱۴۰۰، گودِ زره تقریباً خشک بود",
              small="در ۱۴۰۳ بارانِ محلی هم سهم داشت // سؤالِ بعدی‌تان درباره‌ی هامون چیست؟ در کامنت بنویسید", small_at=[2.6, 4.4],
              sources=""),
     ]
@@ -121,6 +121,7 @@ def reading(sc: list) -> None:
         s["reading"] = dict(words=full + 0.5 * half, need=round(need, 2), last=last)
         import math
         s["length"] = max(s["length"], math.ceil(max(need, last + 3.0) * 2) / 2)      # grows to the reading rule, in 0.5 s steps
+        s["length"] = math.ceil(round(s["length"] * 25, 6)) / 25     # whole frames, so the music covers every frame (mux check)
         assert s["length"] >= need - 1e-9, (s["key"], s["length"], need)
         assert s["length"] >= last + 3.0 - 1e-9, (s["key"], s["length"], last)
 
@@ -133,8 +134,9 @@ def apply(F: dict) -> dict:
         s["start"] = round(t, 3)
         t += s["length"]
     F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=0.4)
-    F["places"] = dict(hamoun=dict(lat=31.05, lon=61.45, name="هامون"), gowd=dict(lat=29.92, lon=62.22, name="گودِ زره"),
-                       kamalkhan=dict(lat=30.322, lon=61.873, name="سدِ کمال‌خان"), chahnimeh=dict(lat=30.79, lon=61.63, name="چاه‌نیمه‌ها"))
+    F["places"] = dict(hamoun=dict(lat=31.25, lon=61.27, name="هامون"), gowd=dict(lat=29.92, lon=62.22, name="گودِ زره"),
+                       kamalkhan=dict(lat=30.322, lon=61.873, name="سدِ کمال‌خان"),
+                       gowd2=dict(lat=29.93, lon=62.12, name="گودِ زره"), chahnimeh=dict(lat=30.79, lon=61.63, name="چاه‌نیمه‌ها"))
     return F
 
 

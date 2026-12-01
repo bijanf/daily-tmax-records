@@ -141,7 +141,7 @@ async function main() {
       const o = BAR[S.key], b = S.bars, x0 = 96, w = 828, y0 = below + 6, rowh = 96, h = 92 + rowh * b.items.length, p = easeOut(seg(dt, b.at, b.at + 0.5));
       css(o.card, { display: "block", left: x0, top: y0, width: w, height: h, opacity: p });
       css(o.title, { display: "block", right: 1080 - x0 - w + 34, top: y0 + 20, opacity: p });
-      const vmax = Math.max(...b.items.map(it => it.v)), namew = 300, barmax = w - 68 - namew - 150;
+      const vmax = Math.max(...b.items.map(it => it.v)), namew = 300, barmax = w - 68 - namew - 230;
       b.items.forEach((it, j) => { const r = o.rows[j], y = y0 + 84 + j * rowh, grow = easeOut(seg(dt, b.at + 0.4 + 0.3 * j, b.at + 1.3 + 0.3 * j));
         const right = x0 + w - 34 - namew - 20, len = barmax * it.v / vmax * grow;
         css(r.name, { display: "block", right: 1080 - (x0 + w - 34), top: y + 8, opacity: p, width: namew, textAlign: "right" });
@@ -158,7 +158,7 @@ async function main() {
       o.svg.style.display = "block"; css(o.svg, { left: x0, top: y0 + 70, opacity: p });
       const n = c.years.length, vmax = Math.max(...c.ham, ...c.gowd) * 1.05;
       // years run right to left (Persian reading): 1392 at the right, 1405 at the left
-      const X = i => w - 90 - (w - 200) * i / (n - 1), Y = v => 330 - 300 * v / vmax;
+      const X = i => w - 130 - (w - 240) * i / (n - 1), Y = v => 330 - 300 * v / vmax;
       o.axis.setAttribute("x1", X(0) + 20); o.axis.setAttribute("x2", X(n - 1) - 20); o.axis.setAttribute("y1", 332); o.axis.setAttribute("y2", 332);
       [1000, 2000].forEach((v, k) => { const g = o.grid[k]; g.setAttribute("x1", X(0) + 20); g.setAttribute("x2", X(n - 1) - 20);
         g.setAttribute("y1", Y(v)); g.setAttribute("y2", Y(v)); });
@@ -169,11 +169,11 @@ async function main() {
       c.gowd.forEach((v, i) => { o.gdots[i].setAttribute("cx", X(i)); o.gdots[i].setAttribute("cy", Y(v)); o.gdots[i].style.opacity = i < m ? 1 : 0; });
       const lab = easeOut(seg(dt, c.at + 2.6, c.at + 3.0));
       const yt = y0 + 70 + 344;
-      const L = [[c.title, 984 - 34, y0 + 18, p, "right", "#2E2118", 32],
+      const L = [[c.title, x0 + w - 30, y0 + 18, p, "right", "#2E2118", 32],
                  [c.years[0], x0 + X(0), yt, p, "mid", "#7a6e62", 28], [c.years[7], x0 + X(7), yt, p, "mid", "#7a6e62", 28],
                  [c.years[n - 1], x0 + X(n - 1), yt, p, "mid", "#7a6e62", 28],
                  [c.ham_name, x0 + X(7) - 22, y0 + 70 + Y(c.ham[7]) - 18, lab, "right", "#2F6E99", 32],
-                 [c.gowd_name, x0 + X(n - 1) + 22, y0 + 70 + Y(c.gowd[n - 1]) - 58, lab, "left", "#A03129", 32],
+                 [c.gowd_name, x0 + X(c.gowd.indexOf(Math.max(...c.gowd))), y0 + 70 + Y(Math.max(...c.gowd)) - 62, lab, "mid", "#A03129", 32],
                  ["۱٬۰۰۰", x0 + X(0) + 30, y0 + 70 + Y(1000) - 20, p, "left", "#7a6e62", 26],
                  ["۲٬۰۰۰", x0 + X(0) + 30, y0 + 70 + Y(2000) - 20, p, "left", "#7a6e62", 26]];
       L.forEach(([text, x, y, a, anchor, col, fs], k) => { const e = o.labs[k]; e.innerHTML = ""; decimals(e, text);
