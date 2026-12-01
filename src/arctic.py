@@ -48,7 +48,7 @@ DATA = ROOT / "data" / "arctic"
 BUILD = ROOT / "outputs" / "onebit" / "arctic"
 THEN, NOW = (1986, 2005), (2006, 2024)                                   # the paper's two periods (its Fig. 1)
 D_LINE = 0.03                                                            # the paper's threshold of the diabatic number
-LEFT_OUT = ("MPI-ESM1-2-HR",)                                            # the paper's filter (historical D 0.25, R 5.7)
+LEFT_OUT = ("MPI-ESM1-2-HR",)                                            # left out of the wave diagnostics in the paper's Methods
 BELTS = (("64N-90N", 64, 90), ("44N-64N", 44, 64), ("24N-44N", 24, 44), ("24S-24N", -24, 24), ("44S-24S", -44, -24),
          ("64S-44S", -64, -44), ("90S-64S", -90, -64))                    # GISTEMP's belts, the tropics as one
 JET_MIN, JET_CORE = 30.0, 50.0                                           # m/s: where a line is drawn; where it is bright
@@ -201,9 +201,9 @@ def words(n: dict) -> dict:
         sources=dict(
             hook=sky,
             waves=sky + " // Alijani & Harman 1985 · Catto et al. 2019",
-            warm="NASA GISTEMP v4 · 64-90 N; 24 S-24 N // debate: IPCC AR6 WG1, Cross-Chapter Box 10.1 // picture: NASA VIIRS, Blue Marble, sea ice (GHRSST MUR)",
-            paper="Rostami, Fallah et al. 2026 (npj Clim. Atmos. Sci.) // CMIP6 models, SSP5-8.5 // picture: NASA VIIRS, Blue Marble, sea ice (GHRSST MUR)",
-            limit="doi.org/10.1038/s41612-026-01439-z",
+            warm="NASA GISTEMP v4 · 64-90 N; 24 S-24 N // debate: IPCC AR6 WG1, Cross-Chapter Box 10.1 // picture: NASA VIIRS, Blue Marble, sea ice · wind: ERA5",
+            paper="Rostami, Fallah et al. 2026 (npj Clim. Atmos. Sci.) // CMIP6 models, SSP5-8.5 // picture: NASA VIIRS, Blue Marble, sea ice · wind: ERA5",
+            limit="doi.org/10.1038/s41612-026-01439-z // picture: NASA VIIRS, Blue Marble, sea ice · wind: ERA5",
             call=sky),
         hook=dict(iran="ایران", system="۱۶ آبانِ ۱۴۰۵"),
         waves=dict(jet="رودباد (جت‌استریم)", pole="قطبِ شمال"),

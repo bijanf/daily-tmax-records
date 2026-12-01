@@ -237,7 +237,7 @@ async function main() {
       const still = t < q.rise[0] ? 1 : Math.max(1 - seg(t, q.rise[0], q.rise[0] + 0.3), seg(t, q.rise[1] - 0.1, q.rise[1] + 0.3));
       const low = t < (q.rise[0] + q.rise[1]) / 2;      // the names change their places while they are away
       pinAt(iran, low ? F.places.iran_low : F.places.iran, "right", still);
-      pinAt(sys, low ? F.places.system_low : F.places.system, "above", still);
+      pinAt(sys, F.places.system_low, "above", low ? still : 0);   // the date stands on the low pass only: on the whole Earth it would cover the system
     } };
   }
 
