@@ -136,7 +136,7 @@ def apply(F: dict) -> dict:
     F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=0.4)
     F["places"] = dict(hamoun=dict(lat=31.25, lon=61.27, name="هامون"), gowd=dict(lat=29.92, lon=62.22, name="گودِ زره"),
                        kamalkhan=dict(lat=30.322, lon=61.873, name="سدِ کمال‌خان"),
-                       gowd2=dict(lat=29.93, lon=62.12, name="گودِ زره"), chahnimeh=dict(lat=30.79, lon=61.63, name="چاه‌نیمه‌ها"))
+                       gowd2=dict(lat=29.945, lon=62.12, name="گودِ زره"), chahnimeh=dict(lat=30.79, lon=61.63, name="چاه‌نیمه‌ها"))
     return F
 
 

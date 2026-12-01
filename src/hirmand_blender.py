@@ -145,6 +145,7 @@ def main():
         out = BUILD / "frames" / a.shot
         for k in range(n):
             state(a.shot, k / FPS, fx)
+            bpy.context.view_layer.update()            # the camera's matrix, which a render would update
             (out / f"{k:05d}.json").write_text(json.dumps(pins(fx)))
         print(f"PINS {a.shot} {n}", flush=True)
         return

@@ -104,8 +104,8 @@ async function main() {
   function pin(k, P, a, minY) {
     const p = pins[k];
     if (!P || !(a > 0)) return;
-    const [x, y, front] = P, vis = front && x > 40 && x < 1040 && y > minY && y < 1500;
-    const e = clamp((y - minY) / 40) * clamp((1500 - y) / 40) * clamp((x - 40) / 40) * clamp((1040 - x) / 40);
+    const [x, y, front] = P, vis = front && x > 40 && x < 1040 && y > minY && y < 1525;
+    const e = clamp((y - minY) / 40) * clamp((1525 - y) / 40) * clamp((x - 40) / 40) * clamp((1040 - x) / 40);
     css(p.dot, { left: x - 8, top: y - 8, display: vis ? "block" : "none", opacity: a * e });
     const w = p.chip.offsetWidth || 120, cx = x + 14 + w > 1040 ? x - 14 - w : x + 14;
     css(p.chip, { left: cx, top: y - 52, display: vis ? "block" : "none", opacity: a * e });
