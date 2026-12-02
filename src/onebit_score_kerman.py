@@ -174,6 +174,9 @@ def main() -> None:
     film = json.loads(FILM.read_text(encoding="utf-8"))
     social = onebit.OUT / "social"
     video, wav, mp4 = social / f"{BASE}_reel.mp4", social / f"{BASE}_music.wav", social / f"{BASE}_music_reel.mp4"
+    video3d = social / "kerman3d_fa_reel.mp4"             # version 3's capture (src/onebit_kerman3d.py)
+    if video3d.exists() and (not video.exists() or video3d.stat().st_mtime > video.stat().st_mtime):
+        video = video3d      # the newest capture: on 2 Dec 2026 the new score was muxed onto the morning's copy with the old opening
     kit.reseed(1405)
     track, onsets, end = score(film)
     music = kit.master(track, lufs=LUFS, tp=MASTER_TP, seconds=end, fade_out=1.6)
@@ -199,6 +202,9 @@ def main() -> None:
     print(f"sounds    {len(onsets)}; first at {onsets[0]:.3f} s")
     print("saved", wav)
     if video.exists():
+        print(f"picture   {video.name}, {video.stat().st_size:,} bytes")
+        if video.stat().st_mtime < FILM.stat().st_mtime:
+            fails.append(f"{video.name} is older than film.json: capture the film again before the mux")
         kit.mux(video, wav, mp4)
         aac = kit.aac_true_peak(mp4)
         print(f"decoded AAC true peak {aac:+.2f} dBTP")
