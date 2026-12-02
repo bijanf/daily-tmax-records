@@ -73,9 +73,11 @@ def scenes(F: dict) -> list:
     # arrives at the date chip while it says 1399; then it crosses forward to this year, where the answer scene goes on.
     keep = ("hook", "answer", "route", "readings", "end")
     return [s_ for s_ in [
+        # the chip says which picture is this year: a 1399 picture under «امسال» must not pass for this year (audit 1, F9)
         dict(key="hook", length=8.0, title="امسال هامون بیشتر آب داشت // یا {گودِ زره}؟",
-             dates=[fa_date(pw["b"]["date"]), fa_date(pw["a"]["date"]), fa_date(pw["b"]["date"])],
-             flips=[[1.5, 2.9], [5.6, 7.0]],             # 1405 -> 1399 -> 1405; the chip changes at each crossing's middle
+             dates=[fa_date(pw["b"]["date"]) + "، امسال", fa_date(pw["a"]["date"]) + "، شش سال پیش",
+                    fa_date(pw["b"]["date"]) + "، امسال"],
+             flips=[[1.5, 2.9], [6.4, 7.8]],             # 1405 -> 1399 -> 1405; the chip changes at each crossing's middle
              pins=["hamoun", "gowd"],                    # no small line: the answer scene says whose ground, the end card the dry years
              sources="Landsat 8, 9 (USGS, via Microsoft Planetary Computer)"),
         dict(key="answer", length=9.0, title="جواب: سطحِ آبِ هر دو // تقریباً {هم‌اندازه}",
@@ -146,7 +148,7 @@ def apply(F: dict) -> dict:
     for s in sc:
         s["start"] = round(t, 3)
         t += s["length"]
-    F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=7.6)   # after the last crossing: this year's picture under «امسال»
+    F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=8.6)   # after the last crossing: this year's picture under «امسال»
     F["places"] = dict(hamoun=dict(lat=31.25, lon=61.27, name="هامون"), gowd=dict(lat=29.92, lon=62.22, name="گودِ زره"),
                        kamalkhan=dict(lat=30.322, lon=61.873, name="سدِ کمال‌خان"),
                        hamoun99=dict(lat=31.10, lon=61.30, name="هامون"),                  # on the 1399 water (pic a)
