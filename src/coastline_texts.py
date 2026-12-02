@@ -77,11 +77,11 @@ def scenes(F: dict) -> list:
              small_at=[1.6], chart=dict(at=2.0, **L),
              sources="CASPCOM gauges (Baku, Makhachkala) · NASA altimetry"),
         dict(key="gomishan", length=12.5, title="گمیشان: لبه‌ی آب // حدودِ ۵ کیلومتر {عقب رفته}",
-             small="جاهایی تا حدودِ ۹ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع دریا و تالاب حالا خشکی است", small_at=[2.6, 5.6],
+             small="جاهایی تا حدودِ ۹ کیلومتر // حدودِ ۲۰۰ کیلومترِ مربع حالا خشکی است", small_at=[2.6, 5.6],
              date="شهریور و مهرِ ۱۴۰۵",
              chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=0.8, slot=0)],
              sources="Landsat 1995, 2026 (USGS) · Khoshravan et al. 2023"),
-        dict(key="astara", length=11.5, title="همان ۲٫۵ متر، // در {آستارا}", small="ساحل فقط حدودِ ۱۳۰ متر عقب رفته // ساحلِ شیب‌دار کم جابه‌جا می‌شود، ساحلِ کم‌شیب زیاد",
+        dict(key="astara", length=11.5, title="همان ۲٫۵ متر، // در {آستارا}", small="ساحل فقط حدودِ ۱۳۰ متر عقب رفته // ساحلِ شیب‌دار کم جابه‌جا می‌شود",
              small_at=[3.4, 6.0], dates=[fa_date(pa["1995"]["date"]), fa_date(pa["2026"]["date"])], flip=[1.2, 2.6],
              chips=[dict(text="خطِ طلایی: لبه‌ی آب در ۱۳۷۴", at=3.0, slot=0)],
              sources="Landsat 1995, 2026 (USGS)"),
@@ -92,7 +92,7 @@ def scenes(F: dict) -> list:
              small_at=[1.6], dates=["شهریورِ ۱۳۷۴", "مرداد تا مهرِ ۱۴۰۵"], flip=[2.2, 3.4],          # 1374 long enough to see (audit 2)
              sources="Landsat (USGS), the Gorgan Bay reel's measure"),
         dict(key="end", length=9.52, title="دریا همه‌جا تقریباً همان‌قدر پایین آمد؛ // ساحلِ کم‌شیب {کیلومترها} عقب رفت",
-             small="سؤالِ بعدی‌تان درباره‌ی کاسپین چیست؟ // در کامنت بنویسید", small_at=[3.0, 4.4], sources=""),
+             small="سؤالِ بعدی‌تان؟ // در کامنت بنویسید", small_at=[3.0, 3.0], sources=""),
     ]
 
 
@@ -102,11 +102,13 @@ def reading(sc: list) -> None:
         half = sum(words(c["text"]) for c in s.get("chips", [])) + sum(words(d) for d in s.get("dates", [])) + words(s.get("date"))
         if "chart" in s:
             half += 4
-        need = 1.0 + (full + 0.5 * half) / 2.5
+        need = 1.5 + (full + 0.5 * half) / 1.8          # the slower rule (owner, 1 Dec 2026: «still too fast»)
         last = max([0.0] + list(s.get("small_at", [])) + [c["at"] for c in s.get("chips", [])] + ([s["chart"]["at"]] if "chart" in s else []))
         s["reading"] = dict(words=full + 0.5 * half, need=round(need, 2), last=last)
+        import math
+        s["length"] = math.ceil(round(max(s["length"], need, last + 4.0) * 25, 6)) / 25   # grows, whole frames; the camera holds after its last key
         assert s["length"] >= need - 1e-9, (s["key"], s["length"], need)
-        assert s["length"] >= last + 3.0 - 1e-9, (s["key"], s["length"], last)
+        assert s["length"] >= last + 4.0 - 1e-9, (s["key"], s["length"], last)
 
 
 def apply(F: dict) -> dict:
