@@ -51,9 +51,12 @@ def layer(mx, c: dict, q: dict) -> None:
     rng, put = mx.rng, mx.put
     put(kit.impact(2.0, vel=0.26, pitch=52.0), 0.0)                                         # frame 0
     put(doc.whoosh(rng, 0.9, 0.16, 200.0, 2200.0), 0.0)
-    d0, d1 = q["sink"]["dive"]                                                              # the dive from Iran to the plain
-    put(kit.riser(d1 - d0, vel=0.16, f0=120.0, f1=760.0), d0)
-    put(kit.impact(1.8, vel=0.22, pitch=58.0), d1 - 0.05)
+    if q["sink"].get("over", 0.0) > 0:                                                      # version 3: the dive from Iran to the plain
+        d0, d1 = q["sink"]["dive"]
+        put(kit.riser(d1 - d0, vel=0.16, f0=120.0, f1=760.0), d0)
+        put(kit.impact(1.8, vel=0.22, pitch=58.0), d1 - 0.05)
+    else:                                                                                   # since 2 Dec 2026: the glow from frame 0
+        put(kit.riser(q["sink"]["glow"][1], vel=0.12, f0=120.0, f1=520.0), 0.0)
     s0 = c["sink"][0]
     for k, t in enumerate(q["sink"]["chips"]):                                              # the places land
         put(kit.santur(hz(4 + 3 * k, 1), dur=2.2, vel=0.12, t60=1.8, detune=2.0, spread=0.3, bright=0.3), s0 + t, 1.0, 0.3 - 0.6 * k)

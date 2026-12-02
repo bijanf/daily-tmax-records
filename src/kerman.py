@@ -4,9 +4,11 @@ Asked for by a reader from Kerman (a journalist of the province's meteorology of
 ("water and climate ... for Kerman, from open data", 23 Nov). Five scenes on the documentary night look of the ice-age
 film's cut d, no voice:
 
-    sink    all of Iran from space (EOX Sentinel-2 cloudless 2016) with every sinking ground of the radar glowing on it
-            and Kerman province outlined; a dive into the Rafsanjan plain (Landsat 2025) in the first 3 s, the ground
-            that sinks glowing on it (Sentinel-1: Payne et al. 2025, checked against Haghshenas Haghighi & Motagh 2024);
+    sink    the Rafsanjan plain (Landsat 2025) in 3D from the first frame, the ground that sinks glowing on it
+            (Sentinel-1: Payne et al. 2025, checked against Haghshenas Haghighi & Motagh 2024). Until 2 Dec 2026 the
+            scene opened over all of Iran with Kerman province outlined and dived in (version 3's cues: over 2.2,
+            dive [0.35, 3.0], glow [2.7, 3.9]); cut because the sinking only showed at ~4 s and the dive's end was a
+            blurry frame at 2.5 s;
             a pole shows 8 years of it against a person
     qanat   a qanat with water (Shafiabad, Kerman province), then a dry one: «for centuries the qanat brought Kerman's
             water» / «the Rafsanjan plain today: the qanats have dried up» (Mirnezami et al. 2020)
@@ -373,7 +375,9 @@ def reading(W: dict, k: str) -> float:
 # and has stood 1.5 s more (the owner, 24 Nov 2026: "is it not too fast to read the Persian text and the plots?")
 READ, HOLD, GAP = 1.8, 3.0, 0.6                # slower (the owner, 1 Dec 2026: «still too fast»); was 2.5, 1.5, 0.4
 CUES = dict(
-    sink=dict(dive=[0.35, 3.0], glow=[2.7, 3.9], chips=[3.1, 3.6], legend=3.9, pole=[4.3, 7.9], tag=8.0, small=8.4),
+    # over: seconds over Iran before the plain (2.2 in version 3; 0 since 2 Dec 2026, so the reel opens on the glow,
+    # already half drawn in the first frame). The pole stays at 4.3 s: the title takes ~4.1 s to read at READ.
+    sink=dict(over=0.0, glow=[-0.3, 0.8], chips=[3.1, 3.6], legend=3.9, pole=[4.3, 7.9], tag=8.0, small=8.4),
     qanat=dict(),                                             # turn and swap: from the first headline's words (film())
     wells=dict(wipe=[0.5, 2.8], green=[2.9, 3.7], small=4.2),  # the map is looked at before the first line comes
     warm=dict(draw=[0.3, 3.0], gap=3.2, small=4.4),            # the chart is drawn and read before the first line

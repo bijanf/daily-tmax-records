@@ -32,6 +32,8 @@ const fy = s => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const CAM = {
   over:  [[0, 57.4, 29.4, 2700, 178, 60, 4, 40], [1.2, 57.0, 29.9, 2100, 182, 62, 4, 40], [2.2, 55.75, 30.72, 420, 186, 66, 4, 40]],
   dive:  [[2.2, 55.70, 30.80, 110, 190, 62, 1.5, 42], [3.0, 55.66, 30.84, 62, 196, 38, 1.5, 44], [14, 55.68, 30.83, 56, 214, 33, 1.5, 44]],
+  // the plain from the first frame (cue over = 0, since 2 Dec 2026): a slow push in, then the dive's own drift
+  plain: [[0, 55.665, 30.835, 70, 191, 41, 1.5, 44], [3.0, 55.66, 30.84, 62, 196, 38, 1.5, 44], [14, 55.68, 30.83, 56, 214, 33, 1.5, 44]],
   wells: [[0, 55.80, 30.62, 85, 168, 40, 1.5, 44], [14, 55.84, 30.60, 76, 152, 36, 1.5, 44]],
 };
 
@@ -199,14 +201,14 @@ async function main() {
     segs.forEach((e, k) => { e.style.width = k < i ? "100%" : k === i ? (100 * clamp(dt / S.length)).toFixed(1) + "%" : "0"; });
     let words = [S.title, S.small, key], low = false, smallAt = S.small_at, lt0 = dt;
     if (key === "sink") {
-      if (dt < 2.2) {                                    // over Kerman province, «کرمان» large, diving
+      if (dt < q.over) {                                 // over Kerman province, «کرمان» large, diving (2.2 s in version 3)
         const v = keyed(CAM.over, dt), T = TER.iran, ve = look(T, v); T.mat.uniforms.uSink.value = 0; T.mat.uniforms.uDrape.value = 1 - easeInOut(seg(dt, 1.3, 1.9)); T.mat.uniforms.uWipe.value = -1;
         ring.visible = false;
         ren.domElement.style.display = "block"; ren.render(T.scene, cam);
         const p = screenOf(T, F.zoom.label[1], F.zoom.label[0], ve, 0);
         css(place, { display: "block", left: clamp(p.x, 300, 780) - place.w / 2, top: p.y - 130, opacity: 1 - seg(dt, 1.2, 2.0) });
       } else {                                           // the plain: the radar's glow, then the ground falling year by year
-        const v = keyed(CAM.dive, dt), T = TER.plain, ve = look(T, v);
+        const v = keyed(q.over > 0 ? CAM.dive : CAM.plain, dt), T = TER.plain, ve = look(T, v);
         const pp = easeInOut(seg(dt, q.pole[0], q.pole[1])), yrs = pp * SINK.years_B, sinkKm = yrs / 100 * F.sink_x / 1000;
         T.mat.uniforms.uSink.value = sinkKm; T.mat.uniforms.uWipe.value = -1;
         T.mat.uniforms.uDrape.value = easeOut(seg(dt, q.glow[0], q.glow[1])) * 0.95;
