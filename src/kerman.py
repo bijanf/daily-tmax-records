@@ -337,7 +337,7 @@ def words(n: dict) -> dict:
                   legend="فرونشست، سانتی‌متر در سال", person="۱٫۷۵ متر"),
         wells=dict(then="۱۳۶۶", now="۱۴۰۴", rafsanjan="رفسنجان"),
         warm=dict(first="۱۳۳۰", last="۱۴۰۴", unit="دمای میانگینِ سال، درجه", gap="+%s" % dec(warm)),
-        sources=dict(sink="Sentinel-1 (Payne 2025; Haghshenas Haghighi 2024) · Landsat · EOX",
+        sources=dict(sink="Sentinel-1 (Payne 2025; Haghshenas Haghighi 2024) · Landsat",   # no EOX: the view over Iran is out (2 Dec 2026)
                      qanat="UNESCO 2016 · Mirnezami 2018",
                      wells="Motagh 2017 · Mirnezami 2018 · Landsat (USGS)",
                      warm="CRU TS 4.10 · ERA5-Land · Asadi Oskouei 2023 (Nivar)",
