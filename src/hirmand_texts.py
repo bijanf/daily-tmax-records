@@ -64,11 +64,19 @@ def scenes(F: dict) -> list:
     pw, pg, pc = F["terrains"]["sistan"]["pics"], F["terrains"]["gowd"]["pics"], F["terrains"]["chahnimeh"]["pics"]
     chart = dict(at=1.6, years=[fa(y - 621) for y in yrs], ham=[round(v, 1) for v in ham], gowd=[round(v, 1) for v in gowd],
                  ham_name="هامون", gowd_name="گودِ زره", title="آبِ بازِ بهار (کیلومترِ مربع)")
-    keep = ("hook", "answer", "before", "route", "readings", "chahnimeh", "end")   # the chart scene out: slower pace, 1 Dec
+    # The short cut (the owner, 2 Dec 2026: "start the fixes", after the two-coasts reel, whose opening was also a still
+    # map with two pins and a question, started slowly): the hook itself shows the change, and the 1399 and Chah-nimeh
+    # scenes are out (118.1 s -> 77.0 s). The 118 s cut: keep = ("hook", "answer", "before", "route", "readings",
+    # "chahnimeh", "end") with the hook of commit 385ad33.
+    # The hook opens on this year's picture (the title says «امسال», and frame 0 is what a feed shows), crosses back to
+    # spring 1399 inside the first 3 s and holds it while the title is still being read (about 3.9 s), so the reader
+    # arrives at the date chip while it says 1399; then it crosses forward to this year, where the answer scene goes on.
+    keep = ("hook", "answer", "route", "readings", "end")
     return [s_ for s_ in [
         dict(key="hook", length=8.0, title="امسال هامون بیشتر آب داشت // یا {گودِ زره}؟",
-             small=fa_date(pw["b"]["date"]) + "، از ماهواره // گودِ زره: آن سوی مرز", small_at=[1.4, 3.0],   # slower pace (1 Dec)
-             pins=["hamoun", "gowd"],                    # the date in the first line, no chip: room for the Hamoun's name (audit 2)
+             dates=[fa_date(pw["b"]["date"]), fa_date(pw["a"]["date"]), fa_date(pw["b"]["date"])],
+             flips=[[1.5, 2.9], [5.6, 7.0]],             # 1405 -> 1399 -> 1405; the chip changes at each crossing's middle
+             pins=["hamoun", "gowd"],                    # no small line: the answer scene says whose ground, the end card the dry years
              sources="Landsat 8, 9 (USGS, via Microsoft Planetary Computer)"),
         dict(key="answer", length=9.0, title="جواب: سطحِ آبِ هر دو // تقریباً {هم‌اندازه}",
              bars=dict(at=0.8, title="بهارِ ۱۴۰۵، کیلومترِ مربع",
@@ -125,6 +133,10 @@ def reading(sc: list) -> None:
         s["length"] = math.ceil(round(s["length"] * 25, 6)) / 25     # whole frames, so the music covers every frame (mux check)
         assert s["length"] >= need - 1e-9, (s["key"], s["length"], need)
         assert s["length"] >= last + 4.0 - 1e-9, (s["key"], s["length"], last)
+        if "flips" in s:                                 # the last picture stands a moment, and each date long enough to be read
+            assert len(s["dates"]) == len(s["flips"]) + 1 and s["length"] >= s["flips"][-1][1] + 0.9, s["key"]
+            mids = [0.0] + [(a + b) / 2 for a, b in s["flips"]] + [s["length"]]
+            assert all(mids[j + 1] - mids[j] >= 1.5 for j in range(len(mids) - 1)), (s["key"], mids)
 
 
 def apply(F: dict) -> dict:
@@ -134,7 +146,7 @@ def apply(F: dict) -> dict:
     for s in sc:
         s["start"] = round(t, 3)
         t += s["length"]
-    F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=0.4)
+    F.update(scenes=sc, end=round(t, 3), size=[1080, 1920], fps=25, tag="هامون و گودِ زره", cover_t=7.6)   # after the last crossing: this year's picture under «امسال»
     F["places"] = dict(hamoun=dict(lat=31.25, lon=61.27, name="هامون"), gowd=dict(lat=29.92, lon=62.22, name="گودِ زره"),
                        kamalkhan=dict(lat=30.322, lon=61.873, name="سدِ کمال‌خان"),
                        hamoun99=dict(lat=31.10, lon=61.30, name="هامون"),                  # on the 1399 water (pic a)

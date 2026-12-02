@@ -36,7 +36,9 @@ WIDE = dict(terrain="sistan", ve=6.0, sun=(42.0, 225.0), haze=(1400.0, 0.36))
 CLOSE = dict(terrain="gowd", ve=6.0, sun=(42.0, 225.0), haze=(700.0, 0.34))
 SHOTS = dict(
     # from the south, looking north: Gowd-e Zereh near the bottom of the frame, the Hamoun higher, under the text column
-    hook=dict(**WIDE, mix=(1.0,), cam=[[0, 61.75, 30.78, 520, 180, 72, 40], [8.0, 61.75, 30.78, 500, 184, 72, 40]]),
+    # the hook opens on spring 1405, crosses back to spring 1399 and forward again at the scene's flips (the short cut,
+    # 2 Dec 2026; it was 1405 only)
+    hook=dict(**WIDE, mix=("flips",), cam=[[0, 61.75, 30.78, 520, 180, 72, 40], [8.0, 61.75, 30.78, 500, 184, 72, 40]]),
     answer=dict(**WIDE, mix=(1.0,), cam=[[0, 61.75, 30.78, 500, 184, 72, 40], [9.0, 61.75, 30.78, 490, 188, 72, 40]]),
     before=dict(**WIDE, mix=(0.0,),        # 1399 only: the title names 1399 (audit round 1)
                 cam=[[0, 61.75, 30.78, 520, 176, 72, 40], [11.0, 61.75, 30.78, 500, 180, 72, 40]]),
@@ -115,6 +117,10 @@ def state(key: str, t: float, fx: dict):
     if m == "flip":
         a, b = sc_["flip"]
         m = SB.ease(SB.seg(t, a, b))
+    elif m == "flips":                               # picture b first, then a, b, ... at each crossing of the scene's list
+        m = 1.0
+        for j, (a, b) in enumerate(sc_["flips"]):
+            m += ((0.0 if j % 2 == 0 else 1.0) - m) * SB.ease(SB.seg(t, a, b))
     SB.set_value("mix", float(m))
     if S.get("route"):
         at = sc_.get("route", 0.0)

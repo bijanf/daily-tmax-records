@@ -53,8 +53,7 @@ def layer(mx, c: dict, film: dict) -> None:
         put(kit.santur(hz(step), dur=2.6, vel=0.10, t60=2.2, detune=2.0, spread=0.35, bright=0.35), 0.05 + 0.1 * j, 1.0, 0.3 - 0.3 * j)
     for s in film["scenes"]:
         t0 = c[s["key"]][0]
-        if "flip" in s:                                                     # the picture crossing dates
-            a, b = s["flip"]
+        for a, b in (s.get("flips") or ([s["flip"]] if "flip" in s else [])):   # the picture crossing dates (the hook: twice)
             put(doc.whoosh(rng, b - a + 0.3, 0.12, 900.0, 220.0), t0 + a)
             put(kit.santur(hz(0, -1), dur=3.0, vel=0.12, t60=2.6, detune=2.0, spread=0.4, bright=0.2), t0 + b)
         if "chart" in s:                                                    # the two lines drawing themselves
@@ -180,6 +179,9 @@ def main() -> None:
     print(f"sounds    {len(onsets)}; first at {onsets[0]:.3f} s")
     print("saved", wav)
     if video.exists():
+        print(f"picture   {video.name}, {video.stat().st_size:,} bytes")
+        if video.stat().st_mtime < FILM.stat().st_mtime:           # a new score on an old picture (the Kerman reel, 2 Dec 2026)
+            fails.append(f"{video.name} is older than film.json: composite the film again before the mux")
         kit.mux(video, wav, mp4)
         aac = kit.aac_true_peak(mp4)
         print(f"decoded AAC true peak {aac:+.2f} dBTP")

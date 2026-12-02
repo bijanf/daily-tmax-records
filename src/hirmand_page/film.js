@@ -51,7 +51,8 @@ async function main() {
     GAU[s.key] = o;
   });
 
-  // the date label: the picture's date, flipping from 1374 to 1405 as Blender crossfades (scene.flip, seconds into the scene)
+  // the date label: the picture's date, changing as Blender crossfades (scene.flip, seconds into the scene; scene.flips
+  // for several crossings in a row, with one more date than crossings)
   const dateEl = el("div", "chip light", stage, "");
   dateEl.style.fontSize = "40px"; dateEl.style.lineHeight = "60px";
   // the two-line chart (scene.chart): the Hamoun (blue) and Gowd-e Zereh (red), one point a spring, 1392-1405
@@ -202,7 +203,11 @@ async function main() {
     };
     const drawDate = () => {                           // the picture's date, in the column
       let txt = S.date, vis = 1;
-      if (S.dates) { const [a, b] = S.flip, p = seg(dt, a, b); txt = p < 0.5 ? S.dates[0] : S.dates[1]; vis = p < 0.5 ? 1 - 2 * p : 2 * p - 1; }
+      if (S.dates) {                                   // one crossing (scene.flip) or several in a row (scene.flips, the hook)
+        let k = 0;
+        (S.flips || [S.flip]).forEach(([a, b], j) => { const p = seg(dt, a, b); if (p >= 0.5) k = j + 1; if (p > 0 && p < 1) vis = p < 0.5 ? 1 - 2 * p : 2 * p - 1; });
+        txt = S.dates[k];
+      }
       dateEl.textContent = txt; dateEl.className = "chip light";
       css(dateEl, { display: "block", opacity: (easeOut(seg(dt, 0.2, 0.6)) * Math.max(0, Math.min(1, vis * 1.6))).toFixed(3) });
       css(dateEl, { left: 984 - dateEl.offsetWidth, top: below });
