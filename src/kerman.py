@@ -364,14 +364,14 @@ def reading(W: dict, k: str) -> float:
         half += [W["wells"]["then"], W["wells"]["now"]]
     elif k == "warm":
         half += [W["warm"][x] for x in ("first", "last", "unit", "gap")]
-    return 1.0 + (sum(map(count, full)) + 0.5 * sum(map(count, half))) / 2.5
+    return 1.5 + (sum(map(count, full)) + 0.5 * sum(map(count, half))) / 1.8      # the slower rule (owner, 1 Dec 2026)
 
 
 # ── the clock ────────────────────────────────────────────────────────────────────────────────────────────────────
 # moments inside a scene (seconds after its start). The small lines are not timed here: each comes in when the one
 # before it has been read (its words at 2.5 a second, and 0.4 s), and a scene ends when its last line has been read
 # and has stood 1.5 s more (the owner, 24 Nov 2026: "is it not too fast to read the Persian text and the plots?")
-READ, HOLD, GAP = 2.5, 1.5, 0.4
+READ, HOLD, GAP = 1.8, 3.0, 0.6                # slower (the owner, 1 Dec 2026: «still too fast»); was 2.5, 1.5, 0.4
 CUES = dict(
     sink=dict(dive=[0.35, 3.0], glow=[2.7, 3.9], chips=[3.1, 3.6], legend=3.9, pole=[4.3, 7.9], tag=8.0, small=8.4),
     qanat=dict(),                                             # turn and swap: from the first headline's words (film())
@@ -379,7 +379,7 @@ CUES = dict(
     warm=dict(draw=[0.3, 3.0], gap=3.2, small=4.4),            # the chart is drawn and read before the first line
     city=dict(small=3.2),
 )
-END_HOLD = dict(city=0.5)                                     # the question at the end stands a little longer
+END_HOLD = dict(city=1.0)                                     # the question at the end stands a little longer
 
 
 def need(s: str) -> float:
