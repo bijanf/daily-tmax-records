@@ -17,6 +17,7 @@ import argparse
 import json
 import multiprocessing as mp
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -30,6 +31,29 @@ PAGE = ROOT / "src" / "kerman3d_page"
 BUILD = ROOT / "outputs" / "onebit" / "kerman3d"
 STEM = "kerman3d_fa"
 base.Handler.mount = dict(page=PAGE, build=BUILD, fonts=base.FONTS, vendor=ROOT / "src" / "cycles_page" / "vendor")   # three.js, vendored once
+
+
+def worker_jpg(args) -> int:
+    """As base.worker, but JPEG frames (quality 95): 2,025 PNG frames of the 81 s re-paced reel (about 5 GB) did not fit on
+    the disk on 2 Dec 2026."""
+    port, cut, frames, folder = args
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser, page = base.open_page(pw, port, cut)
+        for k in frames:
+            page.evaluate("t => window.renderAt(t)", k / base.FPS)
+            page.screenshot(path=str(Path(folder) / f"{k:05d}.jpg"), type="jpeg", quality=95)
+        browser.close()
+    return len(frames)
+
+
+def encode_jpg(folder: Path, n: int, out: Path) -> None:
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(base.FPS), "-i", str(folder / "%05d.jpg"),
+           "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-frames:v", str(n), "-shortest", "-c:a", "aac",
+           "-b:a", "192k", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264",
+           "-preset", "slow", "-crf", str(base.CRF), "-profile:v", "high", "-colorspace", "bt709", "-color_primaries",
+           "bt709", "-color_trc", "bt709", "-movflags", "+faststart", str(out)]
+    subprocess.run(cmd, check=True)
 
 
 def main() -> None:
@@ -63,9 +87,9 @@ def main() -> None:
     try:
         jobs = [(port, q, list(range(k, n, args.workers)), str(folder)) for k in range(args.workers)]
         with mp.get_context("spawn").Pool(args.workers) as pool:
-            done = sum(pool.map(base.worker, jobs))
-        assert done == n and len(list(folder.glob("*.png"))) == n, (done, n)
-        base.encode(folder, n, Path(f"{stem}_reel.mp4"))
+            done = sum(pool.map(worker_jpg, jobs))
+        assert done == n and len(list(folder.glob("*.jpg"))) == n, (done, n)
+        encode_jpg(folder, n, Path(f"{stem}_reel.mp4"))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     print("saved", f"{stem}_reel.mp4", f"({n} frames)")
