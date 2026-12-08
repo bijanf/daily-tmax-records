@@ -4,6 +4,7 @@
     LOOK="AgX - High Contrast" HAZE=180 HS=1.35 MIST=48 SUNEL=9 DIST=37 CAMH=5.8 LENS=50 AIM=2.3 \
         python src/peaks_blender.py data/peaks outputs/onebit/peaks/damavand_look_test.png 100 96     # the frame of 8 Dec 2026
     python src/peaks_blender.py DATA OUT.png [scale% samples]   # env: AZ DIST CAMH AIM LENS SUNAZ SUNEL EXAG HAZE MIST EXPO
+    FRAMES=75 AZ2=53 DIST2=33 CAMH2=5.4 ... python src/peaks_blender.py DATA FOLDER 50 20   # a camera move, frame by frame
 """
 import math
 import os
@@ -175,5 +176,22 @@ for look in (os.environ.get("LOOK", "AgX - Medium High Contrast"), "Medium High 
         pass
 vs.exposure = EXPO
 print(f"BUILD {time.time() - t0:.0f} s, look={vs.look}, denoise={c.use_denoising}")
-bpy.ops.render.render(write_still=True)
+FRAMES = int(E("FRAMES", 1))
+if FRAMES <= 1:
+    bpy.ops.render.render(write_still=True)
+else:                                   # a straight camera move from (AZ, DIST, CAMH) to (AZ2, DIST2, CAMH2): OUT is a folder
+    sc.render.use_persistent_data = True
+    az2, dist2, camh2 = E("AZ2", AZ), E("DIST2", DIST), E("CAMH2", CAMH)
+    Path(OUT).mkdir(parents=True, exist_ok=True)
+    for k in range(FRAMES):
+        f = Path(OUT) / f"{k:05d}.png"
+        if f.exists():
+            continue
+        u = k / (FRAMES - 1)
+        a = math.radians(AZ + (az2 - AZ) * u)
+        d = DIST + (dist2 - DIST) * u
+        cam.location = (d * math.sin(a), d * math.cos(a), (CAMH + (camh2 - CAMH) * u) * EXAG)
+        sc.render.filepath = str(f)
+        bpy.ops.render.render(write_still=True)
+        print(f"FRAME {k + 1}/{FRAMES} {time.time() - t0:.0f} s", flush=True)
 print(f"DONE {time.time() - t0:.0f} s -> {OUT}")
