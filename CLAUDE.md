@@ -82,9 +82,13 @@ From a cloud session these hosts answer: `copernicus-dem-30m.s3.amazonaws.com`, 
 PyPI, apt, conda-forge. Blocked there: `download.blender.org`, the GMT data server, EOX, NASA GIBS, Planetary Computer.
 
 Next steps (each needs the owner's yes when it starts):
-1. Owner judges the look test; then a short camera-move test.
-2. Ubuntu and cluster: per mountain cell, yearly maxima of daily rain and of daily snowfall from hourly ERA5-Land,
-   1951-2025; the change per degree of warming; first check that the files exist and how `tp` and `sf` accumulate.
+1. Done: the owner likes the look (8 Dec 2026). A 3 s camera-move test was rendered in the cloud session.
+2. Ubuntu and cluster, approved by the owner: `src/peaks_era5land.py` (job: `src/peaks_era5land.sbatch`) writes, per
+   0.1-degree cell and year 1951-2025, the largest daily rain, snowfall and total, the sums, wet days, days of rain
+   >= 20 mm and the longest dry run. Its logic matches a hand-made truth on made-up files in both possible layouts
+   (accumulated from 00 UTC, or hourly amounts); it has NOT yet read the cluster's real files. Run `probe` first and
+   read what it prints (folder names, variable names, how `tp` accumulates); then the job. Then: the change per degree
+   of warming, by elevation, as in Ombadi et al.
 3. Cross-check with stations; numbers to the owner before any design.
 4. Scenes, Persian texts, final render on the Ubuntu laptop (GPU), sound. The owner posts.
 5. Same setup on both laptops: one environment file and one install script.
@@ -94,4 +98,5 @@ Still open: the Instagram handle and API host for the statistics review; own voi
 ## Status
 
 - 8 Dec 2026: repository read in a cloud session; `CLAUDE.md` written. Brief changed to the mountain reel (`peaks`);
-  look test rendered and sent to the owner. No ERA5-Land number computed yet. Next: the owner's verdict on the look.
+  look test rendered and approved by the owner; cluster job written, not yet run. No ERA5-Land number computed yet.
+  Next: on the Ubuntu laptop, step 2 (probe, then the job).
