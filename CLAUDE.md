@@ -53,34 +53,45 @@ Cluster (read-only over `ssh hpc`): hourly ERA5-Land at
 CHIRPS v3.0 at `/p/projects/climate_data_central/observation/CHIRPS/v3.0/R05/{rnl,sat}`. Job pattern:
 `src/kerman_chill.sbatch` (account `climreg`, partition `io`, work in `/p/tmp/<user>/`). Reader pattern: `src/get_chirps.py`.
 
-## Next reel: rain extremes in Iran
+## Next reel: extreme rain on the world's mountains (story key `peaks`)
 
-Idea (owner, 8 Dec 2026): under one minute, maps and 3D, on how the heaviest rain is changing: the tail of the
-daily-rain distribution, how often and how long, plus dry and wet spells and SPI. Open-source tools throughout.
+Owner's brief (8 Dec 2026, replaces the Iran-only rain plan): a Persian reel from ERA5-Land with real 3D relief and a
+moving camera, on how extreme precipitation is changing where the terrain is complex (Himalaya and Tibet, Alps, Andes,
+Rockies, Central Asia, the Iranian plateau). What works on the account: the Damavand reel (`alborzice`) still gains
+followers because it is 3D, turns, and looks real, "like a PlayStation game"; the last four reels gained about two.
 
-Caution agreed before any computing: "extreme rain is becoming more likely in Iran" is a hypothesis, not a result.
-ERA5-Land rain is model rain (no gauges, convective extremes too weak, 1951-1978 less constrained), so it is
-checked against CHIRPS v3 and GHCN-Daily stations. A possible outcome is "less rain, in fewer and heavier days".
+Scientific spine: Ombadi et al. 2023 (Nature 619, 305-310, doi:10.1038/s41586-023-06092-7): in high mountains of the
+Northern Hemisphere, rainfall extremes rise about 15 % per degree of warming, twice the water-vapour rate, because snow
+turns to rain. To be reproduced here, not just quoted.
 
-Proposed steps (shown to the owner; each still needs a yes when it starts):
+Agreed with the owner:
+- This reel covers the past only (1951-2025): ERA5-Land has no future. The future is a closing sentence from the
+  literature, or a later reel.
+- One main reel of about 45 s (flight around the globe, three or four ranges, ending on Alborz and Zagros), then a
+  series, one range per reel, with the same tools.
+- Not claimed without evidence: "heavier snow everywhere" (the finding is snow turning to heavy rain; ERA5-Land has
+  snowfall, so rain = total - snowfall) and jet-stream meandering (disputed).
+- Caution: ERA5-Land precipitation is ERA5's (31 km) interpolated to 9 km and has no gauges; weakest exactly in complex
+  terrain. Cross-check with stations (GHCN-Daily) before any picture carries a number.
 
-1. Run on the Ubuntu laptop.
-2. Review the earlier reels and their statistics (Instagram API: reach, views, watch time, shares, saves, follows per reel).
-3. Cluster: hourly ERA5-Land precipitation to daily totals over Iran, 1951 to now. First check that the files exist
-   and how `tp` accumulates within the day.
-4. Indices per water year (Oct-Sep): Rx1day, Rx5day, R95pTOT, R99p, R10mm, R20mm, SDII, CDD, CWD, SPI-3 and SPI-12;
-   wet-day distribution 1951-1980 against 1996-2025; probability ratio and return period with confidence intervals.
-5. Cross-check with CHIRPS v3 and stations; report the numbers to the owner before any design.
-6. New look: one still frame for approval. First proposal: the distribution in 3D, decade by decade, with a growing,
-   glowing tail, then Iran by night with luminous rain columns; dark navy with turquoise, violet and magenta; 35-45 s.
-7. Install what is missing and render (Blender, GMT, three.js, ffmpeg; Inkscape only if vector work is needed).
-8. Sound, Persian texts, cover, caption. The owner posts.
-9. Same setup on both laptops: one environment file and one install script.
+Look test (done 8 Dec 2026 in a cloud session, the owner's verdict is pending):
+`src/get_peaks.sh` -> `src/peaks_ground.py` -> `src/peaks_blender.py` give one 1080 x 1920 frame of snowy Damavand:
+Copernicus GLO-30 heights, Sentinel-2 L2A of 17 Mar 2025 at 10 m with part of its own shading removed, Blender 5.3 as
+the `bpy` Python module, Cycles on CPU (about 3 minutes a frame on 4 cores), low golden sun, valley mist.
+From a cloud session these hosts answer: `copernicus-dem-30m.s3.amazonaws.com`, `sentinel-cogs.s3.us-west-2.amazonaws.com`,
+PyPI, apt, conda-forge. Blocked there: `download.blender.org`, the GMT data server, EOX, NASA GIBS, Planetary Computer.
 
-Open questions for the owner: the Instagram handle and which API host the token is for (`graph.facebook.com` or
-`graph.instagram.com`); the two comparison periods; own voice or text and music only.
+Next steps (each needs the owner's yes when it starts):
+1. Owner judges the look test; then a short camera-move test.
+2. Ubuntu and cluster: per mountain cell, yearly maxima of daily rain and of daily snowfall from hourly ERA5-Land,
+   1951-2025; the change per degree of warming; first check that the files exist and how `tp` and `sf` accumulate.
+3. Cross-check with stations; numbers to the owner before any design.
+4. Scenes, Persian texts, final render on the Ubuntu laptop (GPU), sound. The owner posts.
+5. Same setup on both laptops: one environment file and one install script.
+
+Still open: the Instagram handle and API host for the statistics review; own voice or text and music only.
 
 ## Status
 
-- 8 Dec 2026: repository read in a cloud session; plan above proposed. Nothing installed, computed or rendered.
-  Next: step 1, then the open questions.
+- 8 Dec 2026: repository read in a cloud session; `CLAUDE.md` written. Brief changed to the mountain reel (`peaks`);
+  look test rendered and sent to the owner. No ERA5-Land number computed yet. Next: the owner's verdict on the look.
